@@ -20,7 +20,9 @@ Règles :
 
 - Une branche = une tâche du backlog (`Txx`) ou une user story (`USx`), durée de vie < 3 jours.
 - On rebase sur `main` avant de demander la revue ; on fusionne en **squash merge**.
-- Pas de push direct sur `main` (protection de branche : PR + CI verte + 1 revue).
+- Pas de push direct sur `main` (ruleset GitHub : PR obligatoire, checks CI requis, ni force-push ni
+  suppression, aucun contournement). Aucune approbation GitHub n'est exigée car le dépôt n'a qu'un
+  compte ; la revue selon le niveau (ci-dessous) est tracée dans la PR.
 
 ## Commits
 
