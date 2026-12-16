@@ -40,6 +40,10 @@ DevSecOps outillée.
 │   ├── adr/                 # Architecture Decision Records
 │   ├── conventions/         # Branches, commits, revue, Definition of Done
 │   ├── qualite/             # Dossier qualité L1, journal des indicateurs
+│   ├── securite/            # L2 Cycle de vie DevSecOps
+│   ├── cicd/                # L3 Schéma CI/CD détaillé
+│   ├── competences/         # L4 Compétences et formation
+│   ├── exigences/           # L5 Exigences, backlog du troc (Gherkin dans services/troc-service)
 │   ├── cadrage/             # Périmètre V1 et hypothèses
 │   ├── backlog/             # Backlog versionné (CSV) et board Kanban
 │   └── sprints/             # Comptes rendus de sprint
@@ -80,8 +84,10 @@ docker run --rm -p 8080:8080 pme/troc-service:dev
 - Architecture : [contexte C4](docs/architecture/c4-1-contexte.md), [conteneurs C4](docs/architecture/c4-2-conteneurs.md)
 - Décisions : [index des ADR](docs/adr/README.md)
 - Conventions : [CONTRIBUTING.md](CONTRIBUTING.md), [Definition of Done](docs/conventions/definition-of-done.md)
-- Sprints : [sprint 0](docs/sprints/sprint-0.md), [sprint 1](docs/sprints/sprint-1.md)
+- Sprints : [sprint 0](docs/sprints/sprint-0.md), [sprint 1](docs/sprints/sprint-1.md), [sprint 2](docs/sprints/sprint-2.md)
 - Qualité : [dossier qualité L1](docs/qualite/L1-dossier-qualite.md), [journal des indicateurs](docs/qualite/journal-indicateurs.md)
+- Processus : [L2 cycle DevSecOps](docs/securite/L2-cycle-devsecops.md), [L3 pipeline CI/CD](docs/cicd/L3-pipeline-cicd.md), [L4 compétences et formation](docs/competences/L4-competences-formation.md)
+- Exigences : [L5 exigences de la plateforme](docs/exigences/L5-exigences-fonctionnelles.md), [L5 backlog du troc](docs/exigences/L5-backlog-troc.md)
 - Cadrage et backlog : [cadrage V1](docs/cadrage/T01-cadrage-v1.md), [backlog et board Kanban](docs/backlog/README.md)
 
 ## Pipeline CI
