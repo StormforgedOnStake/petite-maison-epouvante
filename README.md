@@ -39,7 +39,11 @@ DevSecOps outillée.
 │   ├── architecture/        # Modèle C4 (contexte, conteneurs)
 │   ├── adr/                 # Architecture Decision Records
 │   ├── conventions/         # Branches, commits, revue, Definition of Done
+│   ├── qualite/             # Dossier qualité L1, journal des indicateurs
+│   ├── cadrage/             # Périmètre V1 et hypothèses
+│   ├── backlog/             # Backlog versionné (CSV) et board Kanban
 │   └── sprints/             # Comptes rendus de sprint
+├── scripts/                 # Outillage (création du backlog sur GitHub)
 ├── .github/                 # CI, modèles de PR et d'issues, CODEOWNERS
 ├── .claude/agents/          # Sous-agents IA (archi, dev, devops, sécu, qualité, doc)
 └── CLAUDE.md                # Conventions lues par l'orchestrateur IA
@@ -76,7 +80,9 @@ docker run --rm -p 8080:8080 pme/troc-service:dev
 - Architecture : [contexte C4](docs/architecture/c4-1-contexte.md), [conteneurs C4](docs/architecture/c4-2-conteneurs.md)
 - Décisions : [index des ADR](docs/adr/README.md)
 - Conventions : [CONTRIBUTING.md](CONTRIBUTING.md), [Definition of Done](docs/conventions/definition-of-done.md)
-- Sprint 0 : [compte rendu](docs/sprints/sprint-0.md)
+- Sprints : [sprint 0](docs/sprints/sprint-0.md), [sprint 1](docs/sprints/sprint-1.md)
+- Qualité : [dossier qualité L1](docs/qualite/L1-dossier-qualite.md), [journal des indicateurs](docs/qualite/journal-indicateurs.md)
+- Cadrage et backlog : [cadrage V1](docs/cadrage/T01-cadrage-v1.md), [backlog et board Kanban](docs/backlog/README.md)
 
 ## Pipeline CI
 
