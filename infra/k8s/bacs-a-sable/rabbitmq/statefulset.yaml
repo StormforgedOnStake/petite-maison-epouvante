@@ -1,0 +1,139 @@
+# RabbitMQ 4.4.2 du bac à sable k3d (T12). Zone Z3 (données), namespace pme-donnees.
+# Une seule réplique : les files « quorum » fonctionnent avec un seul membre, mais sans tolérance
+# de panne. En cible : 3 réplicas sur 3 zones de disponibilité (T24, découverte de pairs).
+#
+# Secret « rabbitmq-identifiants » : créé par commande (voir README.md), JAMAIS versionné.
+# Il fournit les mots de passe des comptes « troc » et « admin-pme » (script creer-utilisateurs.sh).
+#
+# UID 999 : l'utilisateur « rabbitmq » de l'image alpine est l'UID 100, mais l'image tolère tout
+# UID non-root (HOME = /var/lib/rabbitmq, monté sur le volume ; /etc/rabbitmq est inscriptible).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rabbitmq
+  namespace: pme-donnees
+  labels:
+    app.kubernetes.io/name: rabbitmq
+    app.kubernetes.io/component: messagerie
+    app.kubernetes.io/part-of: pme
+    app.kubernetes.io/version: "4.4.2"
+spec:
+  serviceName: rabbitmq
+  replicas: 1
+  podManagementPolicy: OrderedReady
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rabbitmq
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rabbitmq
+        app.kubernetes.io/component: messagerie
+        app.kubernetes.io/part-of: pme
+    spec:
+      automountServiceAccountToken: false
+      # Indispensable : sans cela, le Service « rabbitmq » injecte RABBITMQ_PORT=tcp://... dans le
+      # pod, ce qui entre en collision avec les variables RABBITMQ_* du serveur.
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rabbitmq
+          # Docker Hub, étiquette + empreinte (index multi-architecture) vérifiées le 2026-12-16.
+          image: rabbitmq:4.4.2-management-alpine@sha256:53c360f1f7622315f4c38615bc3b6f52a4cbfe331f248049083e5a80a73be38a
+          imagePullPolicy: IfNotPresent
+          command: ["/scripts/entrypoint.sh"]
+          env:
+            - name: PME_TROC_MOT_DE_PASSE
+              valueFrom:
+                secretKeyRef:
+                  name: rabbitmq-identifiants
+                  key: troc-mot-de-passe
+            - name: PME_ADMIN_MOT_DE_PASSE
+              valueFrom:
+                secretKeyRef:
+                  name: rabbitmq-identifiants
+                  key: admin-mot-de-passe
+          ports:
+            - name: amqp
+              containerPort: 5672
+            - name: management
+              containerPort: 15672   # jamais exposé par un Service : kubectl port-forward seulement
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          # Démarrage : jusqu'à 5 minutes (le premier démarrage importe les définitions).
+          startupProbe:
+            exec:
+              command: ["rabbitmq-diagnostics", "-q", "ping"]
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            exec:
+              command: ["rabbitmq-diagnostics", "-q", "ping"]
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          # Prêt = noeud démarré, aucune alarme (disque / mémoire) ET comptes créés par le script.
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_local_alarms && test -f /tmp/pme-utilisateurs-prets
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 3
+          volumeMounts:
+            - name: donnees
+              mountPath: /var/lib/rabbitmq
+            - name: tmp
+              mountPath: /tmp
+            - name: configuration
+              mountPath: /etc/rabbitmq/conf.d/20-pme.conf
+              subPath: 20-pme.conf
+              readOnly: true
+            - name: configuration
+              mountPath: /etc/rabbitmq/definitions.json
+              subPath: definitions.json
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+        - name: configuration
+          configMap:
+            name: rabbitmq-configuration
+        - name: scripts
+          configMap:
+            name: rabbitmq-scripts
+            defaultMode: 0555
+  volumeClaimTemplates:
+    - metadata:
+        name: donnees
+        labels:
+          app.kubernetes.io/name: rabbitmq
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

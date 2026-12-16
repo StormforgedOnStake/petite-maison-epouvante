@@ -1,0 +1,46 @@
+# Flux Z2 (pme-app) -> Z3 (pme-donnees) sur AMQP 5672, et seulement celui-là.
+# Le refus par défaut et le DNS sont posés par ../socle/10-networkpolicies.yaml.
+# Il faut les DEUX côtés : sortie autorisée depuis pme-app ET entrée autorisée dans pme-donnees.
+#
+# Limite assumée : la source est « tout pod de pme-app » ; on pourra la restreindre au pod
+# troc-service quand T24 aura fixé ses étiquettes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: autoriser-entree-amqp-depuis-app
+  namespace: pme-donnees
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: rabbitmq
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: pme-app
+      ports:
+        - protocol: TCP
+          port: 5672
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: autoriser-sortie-amqp-vers-rabbitmq
+  namespace: pme-app
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: pme-donnees
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rabbitmq
+      ports:
+        - protocol: TCP
+          port: 5672

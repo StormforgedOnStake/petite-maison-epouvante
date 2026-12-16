@@ -1,0 +1,20 @@
+# Service interne : AMQP 5672 seulement. La console (15672) n'est volontairement PAS publiée :
+#   kubectl -n pme-donnees port-forward statefulset/rabbitmq 15672:15672
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+  namespace: pme-donnees
+  labels:
+    app.kubernetes.io/name: rabbitmq
+    app.kubernetes.io/component: messagerie
+    app.kubernetes.io/part-of: pme
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: rabbitmq
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: amqp
+      protocol: TCP

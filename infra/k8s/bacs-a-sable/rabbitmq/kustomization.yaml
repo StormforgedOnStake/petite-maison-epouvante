@@ -1,0 +1,21 @@
+# kubectl apply -k infra/k8s/bacs-a-sable/rabbitmq
+# Prérequis : namespaces et NetworkPolicies de ../socle, puis le Secret rabbitmq-identifiants dans
+# pme-donnees (commande dans README.md). Les ConfigMaps portent un suffixe de hachage : toute
+# modification de configuration redémarre le pod.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - statefulset.yaml
+  - service.yaml
+  - networkpolicies.yaml
+configMapGenerator:
+  - name: rabbitmq-configuration
+    namespace: pme-donnees
+    files:
+      - config/20-pme.conf
+      - config/definitions.json
+  - name: rabbitmq-scripts
+    namespace: pme-donnees
+    files:
+      - config/entrypoint.sh
+      - config/creer-utilisateurs.sh
