@@ -200,6 +200,7 @@ Les seuils reprennent ceux du [dossier qualité L1](../qualite/L1-dossier-qualit
 | ENF-13 | Déployer sur Kubernetes par Helm, de façon reproductible | Portabilité → installabilité | — | Déploiement k3d par Helm en un jeu de commandes | ADR-0007 |
 | ENF-14 | Ne jamais manipuler de numéro de carte : déléguer au prestataire de paiement | Sécurité → confidentialité | I3 (indirect) | Aucune donnée de carte en base ni en logs | Ajout justifié : plateforme commerciale |
 | ENF-15 | Échanger avec les systèmes du SI via des formats documentés (API ou CSV normalisé) | Compatibilité → interopérabilité | — | Contrat d'échange décrit pour chaque flux EF-SI | « SI hétérogène » |
+| ENF-16 | S'aligner sur les mesures de l'article 21 de NIS 2 (référentiel ReCyF), à titre volontaire tant que l'entreprise est hors champ | Sécurité | I3 (indirect) | Vérification : tableau de correspondance à jour dans [NIS2-applicabilite](../securite/NIS2-applicabilite.md) ; test MonEspaceNIS2 à la promulgation | Ajout justifié : NIS 2 / loi Résilience |
 
 ## 5. Matrice de traçabilité (troc)
 
@@ -231,7 +232,7 @@ Ce rattachement est celui du [backlog du troc](L5-backlog-troc.md) (routes `GET 
 | Troc, notification par centres d'intérêt, navigation, modération | EF-TRO-01 à 10, EF-ADM-02 |
 | Espace dédié (annonces, recherches, réglages, chat, suivi, historique) | EF-MBR-01 à 06, EF-TRO-06, EF-TRO-08, EF-CMD-03 et 04 |
 | News et articles de fond | EF-EDI-01 à 04 |
-| Fluidité, RGAA, Europe, sécurité | ENF-01 à 08 |
+| Fluidité, RGAA, Europe, sécurité | ENF-01 à 08, ENF-16 (NIS 2) |
 | V2 enchères et Evil Ed ; V3 festival | EF-ENC, EF-EVE, EF-FES |
 | SI hétérogène, CSV, stocks, transferts, La Poste | EF-SI-01 à 05 |
 

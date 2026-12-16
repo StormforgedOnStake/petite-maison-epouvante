@@ -72,18 +72,31 @@ Corrections apportées aux retours des sous-agents :
 - I1 couverture : 81,8 % (inchangé, aucun code Java modifié ; les `.feature` sont des ressources).
 - I2 à I4 : non outillés, affichés « prévu Sx » dans le résumé de la CI.
 
-## Décisions à prendre par le Lead Dev (lecture du diff N2)
+## Décisions du Lead Dev (lecture du diff N2)
+
+Validées le 2026-12-16 par le Lead Dev, selon les recommandations de l'orchestrateur :
 
 1. **Contrat d'API du troc** (L5 backlog §2) : catégories, `etatObjet`, `VALIDER` / `REFUSER`,
-   bornes, pagination, 404 plutôt que 403 sur une annonce non publiée d'un tiers.
-2. **Un modérateur peut-il modérer sa propre annonce ?** Proposition : non (séparation des rôles).
-3. **US3 à 8 points** : la découper en US3a (centres d'intérêt) et US3b (notification) ?
+   bornes, pagination, 404 plutôt que 403 sur une annonce non publiée d'un tiers. ✅ Proposition retenue ; T09 et T17 la figent.
+2. **Un modérateur peut-il modérer sa propre annonce ?** ✅ Non (séparation des rôles) : scénario à ajouter en T18.
+3. **US3 à 8 points** : ✅ découpée en US3a (centres d'intérêt) et US3b (notification), à refléter dans le backlog en S6.
 4. **Formation** (L4 §6) : formation Kubernetes de 3 jours début février, 18 jours-personne ;
-   niveaux actuels de l'équipe (hypothèses) à assumer en soutenance.
+   niveaux actuels de l'équipe (hypothèses) à assumer en soutenance. ✅ Retenue.
 5. **Embauches proposées** : un·e DevOps à temps plein, un·e QA à mi-temps, une prestation
-   sécurité d'environ 8 jours.
+   sécurité d'environ 8 jours. ✅ Retenues.
 6. **Hors stack** (proposition, ADR requise, rien d'engagé) : SBOM, cosign, épinglage par SHA
-   et digest, Alertmanager.
+   et digest, Alertmanager. ✅ Restent des propositions.
+
+## Ajout : NIS 2 (demande du Lead Dev, 2026-12-16)
+
+La directive NIS 2 et sa transposition française (loi « Résilience », adoptée définitivement
+le 15 décembre 2026, pas encore promulguée) sont analysées dans
+[`docs/securite/NIS2-applicabilite.md`](../securite/NIS2-applicabilite.md).
+Conclusion : sous l'hypothèse d'une petite entreprise, la plateforme est **probablement hors
+champ** aujourd'hui ; elle deviendrait entité importante (annexe II, place de marché en ligne)
+au-delà de 50 salariés ou de 10 M€ de CA et de bilan. Le projet adopte quand même les 10 mesures
+de l'article 21 comme référentiel volontaire : exigence ENF-16 (L5), §5 et §3.8 de L2, risque
+R11 du doc de gestion de projet.
 
 ## Suite (S3)
 
