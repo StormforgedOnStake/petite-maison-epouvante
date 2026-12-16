@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SERVICE_DIR: services/troc-service
+
+jobs:
+  build-test:
+    name: Build, tests et couverture (troc-service)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ${{ env.SERVICE_DIR }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: ${{ env.SERVICE_DIR }}/pom.xml
+
+      # Compile, tests unitaires + tests de contexte, rapport JaCoCo et seuil de couverture (70 %, bloquant)
+      - name: Maven verify
+        run: ./mvnw -B -ntp verify
+
+      - name: Résumé de couverture
+        if: always()
+        run: |
+          csv=target/site/jacoco/jacoco.csv
+          if [ -f "$csv" ]; then
+            awk -F, 'NR>1 {m+=$8; c+=$9} END {printf "### Couverture de lignes troc-service : %.1f %%\n", (c*100)/(m+c)}' "$csv" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Rapports de tests et de couverture
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports-troc-service
+          path: |
+            ${{ env.SERVICE_DIR }}/target/surefire-reports/
+            ${{ env.SERVICE_DIR }}/target/site/jacoco/
+          retention-days: 14
+
+  docker-image:
+    name: Build de l'image Docker
+    runs-on: ubuntu-latest
+    needs: build-test
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      # Construit l'image (multi-stage, non-root) sans la publier ; publication + scan Trivy en S5-S6
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ env.SERVICE_DIR }}
+          push: false
+          tags: pme/troc-service:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

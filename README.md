@@ -1,3 +1,86 @@
-# La Petite Maison de l'Épouvante
+# La Petite Maison de l'Épouvante — Plateforme communautaire
 
-Dépôt du projet. Le contenu du sprint 0 arrive par pull request.
+[![CI](https://github.com/StormforgedOnStake/petite-maison-epouvante/actions/workflows/ci.yml/badge.svg)](https://github.com/StormforgedOnStake/petite-maison-epouvante/actions/workflows/ci.yml)
+
+Monorepo de la V1 prototype de la plateforme de **La Petite Maison de l'Épouvante**
+(enseigne horreur / fantastique). Le POC livre une seule fonctionnalité métier complète
+et sécurisée : **l'espace de troc communautaire** (dépôt d'annonces d'échange ou de don,
+modération, notification des membres intéressés), déployée sur Kubernetes avec une chaîne
+DevSecOps outillée.
+
+> Projet individuel évalué (bloc « Superviser et assurer le développement »).
+> Rôle tenu : **Lead Developer**, avec une organisation par orchestrateur IA et sous-agents
+> (voir [`CLAUDE.md`](CLAUDE.md) et [`.claude/agents/`](.claude/agents/)).
+
+## Stack
+
+| Domaine | Choix |
+|---|---|
+| Back-end | Java 21, Spring Boot 4.2 ([ADR-0002](docs/adr/0002-socle-java-spring-boot.md)) |
+| Données | PostgreSQL 17 |
+| Messagerie | RabbitMQ 4 |
+| Identité | Keycloak (OIDC / OAuth2) |
+| Orchestration | Kubernetes (k3d en local, cluster managé UE en cible), Helm |
+| CI/CD | GitHub Actions |
+| Qualité / sécurité (à venir) | JaCoCo, SonarQube, Trivy, Gitleaks, OWASP ZAP |
+| Observabilité (à venir) | Micrometer, Prometheus, Grafana, Loki |
+
+## Arborescence
+
+```
+.
+├── services/
+│   └── troc-service/        # Service Spring Boot « espace de troc » (POC)
+├── infra/
+│   ├── local/               # docker compose : PostgreSQL, RabbitMQ, Keycloak
+│   ├── k8s/                 # Manifestes Kubernetes (S3-S6)
+│   └── helm/                # Chart Helm (S4-S6)
+├── docs/
+│   ├── architecture/        # Modèle C4 (contexte, conteneurs)
+│   ├── adr/                 # Architecture Decision Records
+│   ├── conventions/         # Branches, commits, revue, Definition of Done
+│   └── sprints/             # Comptes rendus de sprint
+├── .github/                 # CI, modèles de PR et d'issues, CODEOWNERS
+├── .claude/agents/          # Sous-agents IA (archi, dev, devops, sécu, qualité, doc)
+└── CLAUDE.md                # Conventions lues par l'orchestrateur IA
+```
+
+## Démarrage rapide
+
+Prérequis : JDK 21, Docker (avec Compose v2). Maven est fourni par le wrapper `./mvnw`.
+
+```bash
+# 1. Dépendances locales (PostgreSQL, RabbitMQ, Keycloak)
+cp infra/local/.env.example infra/local/.env
+docker compose -f infra/local/compose.yaml --env-file infra/local/.env up -d
+
+# 2. Build + tests + couverture du service de troc
+cd services/troc-service
+./mvnw verify
+
+# 3. Lancer le service
+./mvnw spring-boot:run
+curl http://localhost:8080/api/v1/ping
+curl http://localhost:8080/actuator/health
+```
+
+Image Docker du service :
+
+```bash
+docker build -t pme/troc-service:dev services/troc-service
+docker run --rm -p 8080:8080 pme/troc-service:dev
+```
+
+## Documentation
+
+- Architecture : [contexte C4](docs/architecture/c4-1-contexte.md), [conteneurs C4](docs/architecture/c4-2-conteneurs.md)
+- Décisions : [index des ADR](docs/adr/README.md)
+- Conventions : [CONTRIBUTING.md](CONTRIBUTING.md), [Definition of Done](docs/conventions/definition-of-done.md)
+- Sprint 0 : [compte rendu](docs/sprints/sprint-0.md)
+
+## Pipeline CI
+
+Chaque pull request vers `main` déclenche [`ci.yml`](.github/workflows/ci.yml) :
+build Maven, tests unitaires, rapport de couverture JaCoCo (seuil bloquant), puis build de
+l'image Docker. Les étapes SonarQube, Trivy, Gitleaks et ZAP sont ajoutées aux sprints S4-S5
+(voir le [compte rendu du sprint 0](docs/sprints/sprint-0.md#suite)).
