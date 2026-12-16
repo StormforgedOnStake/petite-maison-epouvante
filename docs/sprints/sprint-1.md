@@ -41,6 +41,14 @@ outils cités. C'est l'argument concret pour le contrôle N3 en soutenance.
 5. **PR Dependabot** qui passe le JRE de 21 à 24 : à fermer (contraire à l'ADR-0002) ;
    Dependabot ne la reproposera plus.
 
+## Suivi des décisions (2026-12-16)
+
+1. Dossier qualité : validé, PR #39 fusionnée.
+2. Hypothèses T01 : validées après contrôle de conformité aux consignes ; T01 fermée.
+3. Ruleset de `main` : actif (PR obligatoire, 2 checks requis, aucun contournement).
+4. Board Kanban : créé, 33 issues ouvertes ajoutées.
+5. PR Dependabot Temurin 24 : fermée ; PR Maven 3.10.3 fusionnée.
+
 ## Suite (S2)
 
 T04 cycle DevSecOps, T05 schéma CI/CD, T06 compétences et formation, T07 exigences,
