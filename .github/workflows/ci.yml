@@ -44,23 +44,31 @@ jobs:
       - name: Indicateurs qualité
         if: always()
         run: |
+          export LC_ALL=C
           csv=target/site/jacoco/jacoco.csv
-          seuil=$(sed -n 's:.*<coverage.minimum>\(.*\)</coverage.minimum>.*:\1:p' pom.xml)
-          if [ -f "$csv" ]; then
-            i1=$(awk -F, -v s="$seuil" 'NR>1 {m+=$8; c+=$9} END {
-              v=(c*100)/(m+c); printf "%.1f %% %s", v, (v >= s*100 ? "✅" : "❌")}' "$csv")
+          seuil=$(sed -n 's:.*<coverage.minimum>\([0-9.]*\)</coverage.minimum>.*:\1:p' pom.xml 2>/dev/null || true)
+          if [ -n "$seuil" ]; then
+            cible="≥ $(awk -v s="$seuil" 'BEGIN{printf "%.0f", s*100}') %"
           else
-            i1="non mesuré ❌ (build en échec)"
+            cible="introuvable ❌"
+          fi
+          if [ -f "$csv" ] && [ -n "$seuil" ]; then
+            i1=$(awk -F, -v s="$seuil" 'NR>1 {m+=$8; c+=$9} END {
+              t=m+c; if (t==0) {print "aucune ligne mesurée ❌"; exit}
+              printf "%.1f %% %s", c*100/t, (c >= s*t ? "✅" : "❌")}' "$csv")
+          else
+            i1="non mesuré ❌ (build en échec ou seuil introuvable)"
           fi
           {
             echo "### Indicateurs qualité (L1)"
             echo
             echo "| # | Indicateur | Seuil | Valeur |"
             echo "|---|---|---|---|"
-            echo "| I1 | Couverture de lignes (JaCoCo) | ≥ $(awk -v s="$seuil" 'BEGIN{print s*100}') % | $i1 |"
-            echo "| I2 | Dette SQALE / duplication (SonarQube) | note A, < 3 % | prévu S4 (T15) |"
-            echo "| I3 | Vulnérabilités critiques (Trivy, Gitleaks, ZAP) | 0 | prévu S5 (T16) |"
-            echo "| I4 | p95 / erreurs sous charge (JMeter, Grafana) | < 500 ms, < 1 % | prévu S6-S7 (T23, T25) |"
+            echo "| I1 | Couverture de lignes (JaCoCo, global) | $cible | $i1 |"
+            echo "| I1 | Couverture du nouveau code (SonarQube) | ≥ 80 % | prévu S4 (T15) |"
+            echo "| I2 | Dette SQALE / duplication (SonarQube) | note A, ≤ 3 % | prévu S4 (T15) |"
+            echo "| I3 | Vulnérabilités et secrets (Trivy, Gitleaks, ZAP) | 0 critique/haute, 0 secret | prévu S5 (T16) |"
+            echo "| I4 | p95 / erreurs sous charge (JMeter) | < 500 ms, < 1 % | prévu S6-S7 (T25) |"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Rapports de tests et de couverture
