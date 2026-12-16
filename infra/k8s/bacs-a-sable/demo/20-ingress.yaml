@@ -1,0 +1,32 @@
+# Exposition HTTPS de la démo sur https://troc.pme.localhost (*.localhost = 127.0.0.1).
+# cert-manager lit l'annotation, crée le Certificate « troc-pme-localhost-tls » signé par pme-ca
+# et le range dans le Secret du même nom ; Traefik le sert pour ce nom d'hôte.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: demo-whoami
+  namespace: pme-app
+  annotations:
+    cert-manager.io/cluster-issuer: pme-ca-issuer
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "256"
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: pme-app-en-tetes-securite@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - troc.pme.localhost
+      secretName: troc-pme-localhost-tls
+  rules:
+    - host: troc.pme.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: demo-whoami
+                port:
+                  name: http

@@ -1,0 +1,36 @@
+# Bac à sable 1 (T10) : cluster k3d local, 1 serveur + 1 agent.
+# Les ports hôte viennent des variables d'environnement PME_HTTP_PORT et PME_HTTPS_PORT
+# (k3d remplace les ${...} à la lecture du fichier). scripts/demarrer.sh les fixe à 80 et 443
+# par défaut ; pour un lancement à la main : PME_HTTP_PORT=80 PME_HTTPS_PORT=443 k3d cluster create --config ...
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: pme-t10
+servers: 1
+agents: 1
+# Version épinglée (jamais « latest ») : k3s 1.37.3, Traefik intégré conservé.
+image: rancher/k3s:v1.37.3-k3s1
+ports:
+  - port: 127.0.0.1:${PME_HTTP_PORT}:80   # HTTP, redirigé vers HTTPS par Traefik
+    nodeFilters:
+      - server:0:direct
+  - port: 127.0.0.1:${PME_HTTPS_PORT}:443 # HTTPS, TLS terminé par Traefik
+    nodeFilters:
+      - server:0:direct
+options:
+  k3d:
+    # Pas de conteneur loadbalancer k3d (image k3d-proxy hébergée sur ghcr.io) : avec un seul
+    # serveur, les ports sont publiés directement sur le nœud server-0, où le ServiceLB de k3s
+    # (klipper-lb) relaie 80/443 vers Traefik. Une image de moins à télécharger et à faire confiance.
+    disableLoadbalancer: true
+    wait: true
+    timeout: "180s"
+  k3s:
+    extraArgs:
+      # Chiffrement des Secrets au repos dans la base du plan de contrôle.
+      - arg: --secrets-encryption
+        nodeFilters:
+          - server:*
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    switchCurrentContext: true

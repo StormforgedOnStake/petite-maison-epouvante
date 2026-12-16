@@ -1,0 +1,7 @@
+# Étape 1 de la chaîne locale : un émetteur auto-signé, utilisé UNIQUEMENT pour créer la CA pme-ca.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: pme-selfsigned
+spec:
+  selfSigned: {}

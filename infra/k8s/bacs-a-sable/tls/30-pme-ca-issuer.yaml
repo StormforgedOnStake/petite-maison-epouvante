@@ -1,0 +1,9 @@
+# Étape 3 : l'émetteur que les Ingress utilisent (annotation cert-manager.io/cluster-issuer).
+# Un ClusterIssuer lit son Secret dans le namespace de cert-manager (« cluster resource namespace »).
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: pme-ca-issuer
+spec:
+  ca:
+    secretName: pme-ca-secret

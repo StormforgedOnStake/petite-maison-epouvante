@@ -1,0 +1,41 @@
+# Zones de sécurité = namespaces (voir docs/architecture/README.md).
+# Pod Security Admission « restricted » appliqué (enforce) : un pod root, privilégié ou sans
+# profil seccomp est refusé à la création. Version épinglée sur celle du cluster (v1.37).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pme-app
+  labels:
+    pme.fr/zone: z2-applicative
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.37
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: v1.37
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: v1.37
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pme-donnees
+  labels:
+    pme.fr/zone: z3-donnees
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.37
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: v1.37
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: v1.37
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pme-outillage
+  labels:
+    pme.fr/zone: z4-outillage
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.37
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: v1.37
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: v1.37

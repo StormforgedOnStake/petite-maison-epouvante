@@ -1,0 +1,23 @@
+# Politique TLS par défaut de Traefik (s'applique à toutes les routes HTTPS du cluster).
+# Nommée « default » et placée dans kube-system (seul namespace autorisé, voir k3d/traefik-config.yaml).
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata:
+  name: default
+  namespace: kube-system
+spec:
+  minVersion: VersionTLS12     # TLS 1.0 et 1.1 refusés
+  # Suites TLS 1.2 limitées au chiffrement authentifié avec confidentialité persistante (ECDHE).
+  # (TLS 1.3 n'utilise que des suites sûres, non configurables.)
+  cipherSuites:
+    - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+    - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256
+    - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+  curvePreferences:
+    - X25519
+    - CurveP256
+  # Refuse les connexions TLS sans nom d'hôte (SNI) connu : pas de certificat par défaut servi.
+  sniStrict: true

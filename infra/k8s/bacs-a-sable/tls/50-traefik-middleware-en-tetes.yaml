@@ -1,0 +1,17 @@
+# En-têtes de sécurité HTTP ajoutés par Traefik aux réponses de la zone applicative.
+# Un Middleware n'est utilisable que dans son namespace (allowCrossNamespace: false) :
+# à dupliquer dans chaque namespace exposant un Ingress.
+# Référence depuis un Ingress : traefik.ingress.kubernetes.io/router.middlewares: pme-app-en-tetes-securite@kubernetescrd
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: en-tetes-securite
+  namespace: pme-app
+spec:
+  headers:
+    stsSeconds: 31536000           # HSTS 1 an
+    stsIncludeSubdomains: true
+    forceSTSHeader: true           # envoyé même si Traefik reçoit la requête en clair
+    contentTypeNosniff: true       # X-Content-Type-Options: nosniff
+    frameDeny: true                # X-Frame-Options: DENY (anti-clickjacking)
+    referrerPolicy: strict-origin-when-cross-origin
