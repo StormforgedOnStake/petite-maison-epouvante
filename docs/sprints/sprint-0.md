@@ -31,7 +31,7 @@ de base existent pour que S1-S8 se concentrent sur les livrables évalués.
 
 ## Décisions à valider par le Lead Dev
 
-1. **ADR-0002** : Spring Boot 4.2 au lieu de 3 (la ligne 3.x n'est plus supportée).
+1. ~~**ADR-0002** : Spring Boot 4.2 au lieu de 3~~ : accepté le 2026-12-16 (support OSS jusqu'au 2027-12-31).
 2. **C4 conteneurs** : points ouverts (consommateur interne ou séparé, React ou Thymeleaf, outbox).
 3. Activer la protection de branche sur `main` (PR + CI verte + 1 revue) dans les réglages GitHub.
 

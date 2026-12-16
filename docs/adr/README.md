@@ -3,7 +3,7 @@
 | ADR | Titre | Statut |
 |---|---|---|
 | [0001](0001-enregistrer-les-decisions.md) | Enregistrer les décisions sous forme d'ADR | Accepté |
-| [0002](0002-socle-java-spring-boot.md) | Socle Java 21 et Spring Boot 4.2 | Proposé |
+| [0002](0002-socle-java-spring-boot.md) | Socle Java 21 et Spring Boot 4.2 | Accepté |
 | [0003](0003-monorepo.md) | Un monorepo unique | Accepté |
 | [0004](0004-postgresql.md) | PostgreSQL comme base de données | Accepté |
 | [0005](0005-rabbitmq.md) | RabbitMQ pour les notifications asynchrones | Accepté |
