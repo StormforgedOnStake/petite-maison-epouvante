@@ -20,3 +20,7 @@ choix en S3). Ingress NGINX + cert-manager pour TLS, packaging Helm, NetworkPoli
 - Probes liveness / readiness déjà exposées par `troc-service` (Actuator).
 - HPA possible pour la démonstration de charge (T24, T25).
 - Bac à sable T10 avant tout manifeste de production.
+
+> **Note (T09, 2026-12-16)** : Bordure : Ingress NGINX remplacé par Traefik, voir
+> [ADR-0010](0010-traefik-remplace-ingress-nginx.md) (proposé). Cluster managé cible :
+> OVHcloud MKS Paris, voir [ADR-0013](0013-hebergement-ovhcloud-mks-paris.md) (proposé).

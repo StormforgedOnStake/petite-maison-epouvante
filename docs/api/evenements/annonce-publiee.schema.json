@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://troc.petitemaisonepouvante.com/schemas/evenements/annonce-publiee/v1.json",
+  "title": "AnnoncePubliee",
+  "description": "Événement émis une seule fois, à la transition EN_ATTENTE -> PUBLIEE (US2), via l'outbox transactionnelle (ADR-0012). Publié sur l'exchange 'annonces' (topic, durable, vhost 'pme') avec la clé de routage 'annonce.publiee.<categorie en minuscules>' (ex. 'annonce.publiee.figurines'). Propriétés AMQP : content_type 'application/json', header 'type' = 'AnnoncePubliee', message_id = evenementId, delivery_mode persistant. Livraison au moins une fois : le consommateur déduplique (contrainte d'unicité (membre, annonce)). Minimisation RGPD (L5 §6) : aucune donnée personnelle ni texte libre saisi par un membre. Le consommateur, qui tourne dans le même déployable (ADR-0012), relit le titre et l'auteur en base à partir de annonceId pour créer les notifications et exclure l'auteur.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evenementId",
+    "annonceId",
+    "categorie",
+    "type",
+    "publieeLe"
+  ],
+  "properties": {
+    "evenementId": {
+      "description": "Identifiant unique de l'événement (ligne de la table evenement_sortant). Repris dans la propriété AMQP message_id.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "annonceId": {
+      "description": "Identifiant de l'annonce publiée.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "categorie": {
+      "description": "Catégorie de l'annonce (même énumération que l'API v1).",
+      "type": "string",
+      "enum": [
+        "FIGURINES",
+        "BD",
+        "FILMS",
+        "JEUX",
+        "AFFICHES",
+        "AUTRE"
+      ]
+    },
+    "type": {
+      "description": "Type de l'annonce (même énumération que l'API v1).",
+      "type": "string",
+      "enum": [
+        "ECHANGE",
+        "DON"
+      ]
+    },
+    "publieeLe": {
+      "description": "Date et heure de la publication (décision de modération), UTC, ISO 8601.",
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "examples": [
+    {
+      "evenementId": "b6a1d2e4-5c3f-4a8e-9d7b-1e2f3a4b5c6d",
+      "annonceId": "3f0c9a52-7a1e-4d4b-9b7e-2f5f1c1d8a10",
+      "categorie": "FIGURINES",
+      "type": "ECHANGE",
+      "publieeLe": "2027-03-01T10:20:00Z"
+    }
+  ]
+}
