@@ -17,5 +17,9 @@ updates:
     directory: /services/troc-service
     schedule:
       interval: weekly
+    # Java 21 LTS est fixé par l'ADR-0002 : pas de montée de version majeure du JRE
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: build

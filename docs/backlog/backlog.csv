@@ -1,0 +1,36 @@
+id;titre;type;phase;sprint;niveau;agent;livrable
+US1;Déposer une annonce d'échange ou de don;story;2;S5;N2;agent-dev;L8
+US2;Modérer une annonce (valider / refuser avec motif);story;2;S5;N2;agent-dev;L8
+US3;Être notifié des annonces correspondant à mes centres d'intérêt;story;2;S6;N3;agent-dev;L8
+T01;Cadrer le périmètre V1 et valider les hypothèses;task;0;S1;H;lead-dev;—
+T02;Créer le dépôt, conventions Git, board Kanban, fichiers d'instructions des agents;task;0;S1;N1;agent-devops;L8
+T03;Choisir et justifier les 4 indicateurs ISO 25010 et leurs seuils;task;1;S1;N3;agent-qualite;L1
+T04;Formaliser le cycle de vie DevSecOps et les mesures de sécurité par étape;task;1;S2;N2;agent-secu;L2
+T05;Schématiser le pipeline CI/CD détaillé (étapes, outils, quality gates);task;1;S2;N2;agent-devops;L3
+T06;Cartographier les compétences et concevoir l'action de formation;task;1;S2;N2;agent-doc;L4
+T07;Reformuler les exigences fonctionnelles de toute la plateforme;task;2;S2;N2;agent-doc;L5
+T08;Rédiger les user stories du troc et leurs critères Gherkin;task;2;S2;N2;agent-qualite;L5
+T09;Concevoir l'architecture technique C4 avec zones de sécurité;task;2;S3;N3;agent-archi;L6
+T10;Bac à sable 1 : k3d + Ingress NGINX + cert-manager (TLS);task;2;S3;N3;agent-devops;L7
+T11;Bac à sable 2 : Keycloak OIDC + Spring Security (rôles);task;2;S3;N3;agent-secu;L7
+T12;Bac à sable 3 : RabbitMQ sur Kubernetes, publication / consommation;task;2;S3;N2;agent-dev;L7
+T13;Rédiger le rapport d'expérimentation (protocole, limites, décision);task;2;S4;N2;agent-doc;L7
+T14;Squelette Spring Boot, Dockerfile multi-stage non-root, chart Helm;task;2;S4;N1;agent-dev;L8
+T15;Pipeline GitHub Actions : build, tests unitaires, JaCoCo, quality gate SonarQube;task;2;S4;N2;agent-devops;L8
+T16;Intégrer les scans : Trivy (dépendances + image), Gitleaks, OWASP ZAP baseline;task;2;S5;N2;agent-secu;L8
+T17;US1 Déposer une annonce de troc ou de don (API, persistance, validation);task;2;S5;N2;agent-dev;L8
+T18;US2 Modérer une annonce (rôle modérateur Keycloak);task;2;S5;N2;agent-dev;L8
+T19;US3 Centres d'intérêt + notification asynchrone via RabbitMQ;task;2;S6;N3;agent-dev;L8
+T20;Tests d'intégration Testcontainers (PostgreSQL, RabbitMQ);task;2;S5;N2;agent-qualite;L8
+T21;Tests d'acceptation API Cucumber / RestAssured dans le pipeline;task;2;S6;N2;agent-qualite;L8
+T22;Front minimal accessible (formulaire de dépôt, liste, modération);task;2;S6;N1;agent-dev;L8
+T23;Observabilité : Micrometer → Prometheus / Grafana, logs Loki;task;2;S6;N2;agent-devops;L8
+T24;Déploiement continu Helm, secrets, NetworkPolicies, HPA;task;2;S6;N3;agent-devops;L8
+T25;Scénario JMeter, campagne de charge, lecture Grafana;task;2;S7;N2;agent-qualite;L9
+T26;Collecter les résultats (Sonar, Trivy, ZAP, JMeter, Grafana);task;3;S7;N1;agent-doc;L9
+T27;Analyser les vulnérabilités (OWASP Top 10, STRIDE, charge);task;3;S7;N3;agent-secu;L10
+T28;Rédiger le plan de remédiation priorisé et justifié;task;3;S7;N3;agent-secu;L10
+T29;Construire le support de soutenance (20 min);task;F;S8;N2;agent-doc;L11
+T30;Script de démo minuté + vidéo de secours;task;F;S8;N1;agent-doc;L11
+T31;Revue croisée de cohérence de tous les livrables;task;F;S8;N3;orchestrateur;L1-L11
+T32;Répétitions chronométrées et préparation des 15 min de questions;task;F;S8;H;lead-dev;L11
