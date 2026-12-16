@@ -1,0 +1,11 @@
+# kubectl apply -k infra/k8s/bacs-a-sable/keycloak
+# Prérequis : namespace pme-app, cert-manager + ClusterIssuer pme-ca-issuer, middleware
+# en-tetes-securite (T10) et Secret keycloak-admin (commande dans infra/keycloak/README.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - configmap-realm-pme.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - networkpolicies.yaml

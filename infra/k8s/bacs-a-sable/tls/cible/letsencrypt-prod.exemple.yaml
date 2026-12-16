@@ -1,0 +1,19 @@
+# CIBLE (hébergement UE) - NON appliqué par scripts/demarrer.sh : un cluster local k3d n'est
+# pas joignable depuis Internet, Let's Encrypt ne pourrait pas valider le défi HTTP-01.
+# À appliquer sur le cluster cible une fois les DNS troc.petitemaisonepouvante.com et
+# auth.petitemaisonepouvante.com pointés vers la bordure. Remplacer l'adresse e-mail par une
+# boîte d'équipe (avis d'expiration) avant usage.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: a-remplacer@example.invalid
+    privateKeySecretRef:
+      name: letsencrypt-prod-compte   # clé du compte ACME, générée par cert-manager
+    solvers:
+      - http01:
+          ingress:
+            ingressClassName: traefik

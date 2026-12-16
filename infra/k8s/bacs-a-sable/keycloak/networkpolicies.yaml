@@ -1,0 +1,39 @@
+# Flux F05 (docs/architecture/zones-securite.md) : troc-service lit les clés JWKS et échange le code
+# d'autorisation auprès de Keycloak par l'URL interne du Service (même zone Z2, namespace pme-app).
+# Le refus par défaut du socle bloque aussi le trafic entre pods d'un même namespace : on ouvre
+# uniquement le port 8080 de Keycloak, dans les deux sens nécessaires (sortie du client, entrée de Keycloak).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: autoriser-entree-keycloak-depuis-app
+  namespace: pme-app
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}   # pods du namespace pme-app (troc-service)
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: autoriser-sortie-vers-keycloak
+  namespace: pme-app
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: keycloak
+      ports:
+        - protocol: TCP
+          port: 8080

@@ -1,0 +1,670 @@
+openapi: 3.1.0
+info:
+  title: API de l'espace de troc - La Petite Maison de l'Épouvante
+  version: 1.0.0
+  summary: Contrat figé de l'API v1 du troc (US1 dépôt, US2 modération, US3 centres d'intérêt et notifications).
+  description: |
+    Contrat **design-first**, figé au sprint 3 (T09, ADR-0014). Le code de `troc-service`
+    (T17, T18, T19) implémente ce contrat ; il ne le redéfinit pas.
+
+    Source des règles : `docs/exigences/L5-backlog-troc.md` §2 à §6, décisions du Lead Dev du
+    2026-12-16 (sprint 2) et référence du sprint 3.
+
+    ## Authentification et rôles
+
+    - Toutes les routes exigent un jeton d'accès JWT émis par Keycloak (realm `pme`), envoyé
+      dans l'en-tête `Authorization: Bearer <jeton>`.
+    - Le serveur vérifie la signature (JWKS), l'expiration, l'émetteur (`iss`) et l'audience
+      (`aud` contient `troc-service`). Durée de vie du jeton : 5 minutes.
+    - Les rôles viennent du claim `realm_access.roles` : `membre`, `moderateur`, `admin`.
+      Le rôle exigé par chaque opération est donné par l'extension `x-roles`.
+    - L'identité du membre vient toujours du jeton (`sub`, `preferred_username`), jamais d'un
+      paramètre de la requête.
+
+    ## Ordre des contrôles (le premier contrôle en échec donne le code)
+
+    1. 401 : jeton absent, expiré, mal signé, mauvais émetteur ou mauvaise audience.
+    2. 403 : rôle requis absent (`.../erreurs/acces-refuse`).
+    3. 400 : paramètre ou corps invalide (`.../erreurs/validation`, avec `errors[]`).
+    4. 404 : annonce inconnue, identifiant mal formé, ou annonce non visible pour l'appelant
+       (`.../erreurs/introuvable`). On répond 404 et non 403 pour ne pas révéler qu'elle existe.
+    5. 403 : un modérateur tente de modérer sa propre annonce (`.../erreurs/auto-moderation`).
+    6. 409 : l'annonce n'est plus `EN_ATTENTE` (statut final, ou décision concurrente gagnée par
+       un autre modérateur) (`.../erreurs/annonce-deja-moderee`).
+
+    ## Erreurs
+
+    Toutes les erreurs suivent la RFC 9457 (`application/problem+json`). Les erreurs de
+    validation listent chaque champ fautif dans `errors[]` (`champ`, `message`). Aucune trace
+    technique (pile d'appels, requête SQL) n'est renvoyée.
+
+    ## Champs inconnus
+
+    Le serveur ignore les champs qu'il ne connaît pas dans un corps de requête (protection
+    contre l'affectation de masse : `statut`, `auteur`, `id` envoyés par le client sont ignorés).
+
+    ## Versionnement
+
+    Préfixe `/api/v1`. Un changement cassant impose `/api/v2` et un ADR (voir `docs/api/README.md`).
+servers:
+  - url: https://troc.pme.localhost
+    description: Démonstration locale (k3d, certificat de la CA locale pme-ca)
+  - url: https://troc.petitemaisonepouvante.com
+    description: Cible (OVHcloud Managed Kubernetes, Paris) - décrite, non déployée en V1
+security:
+  - bearerAuth: []
+tags:
+  - name: annonces
+    description: Dépôt et consultation des annonces (US1, EF-TRO-01, EF-TRO-02)
+  - name: moderation
+    description: File d'attente et décisions de modération (US2, EF-TRO-03, EF-ADM-02)
+  - name: centres-interet
+    description: Catégories suivies par le membre (US3a, EF-TRO-04)
+  - name: notifications
+    description: Notifications in-app du membre (US3b, EF-TRO-05)
+
+paths:
+  /api/v1/annonces:
+    post:
+      tags: [annonces]
+      operationId: deposerAnnonce
+      summary: Déposer une annonce d'échange ou de don (US1)
+      description: |
+        Crée une annonce au statut `EN_ATTENTE`. Le serveur fixe lui-même `id`, `statut`,
+        `auteur` (claim `preferred_username`) et `creeLe` ; les valeurs envoyées par le client
+        pour ces champs sont ignorées.
+      x-roles: [membre]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NouvelleAnnonce'
+            example:
+              titre: Figurine Freddy Krueger
+              description: Figurine de 30 cm, boîte d'origine, jamais déballée.
+              categorie: FIGURINES
+              type: ECHANGE
+              etatObjet: NEUF
+      responses:
+        '201':
+          description: Annonce créée, en attente de modération.
+          headers:
+            Location:
+              description: URL de la nouvelle annonce (`/api/v1/annonces/{id}`).
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Annonce'
+        '400':
+          $ref: '#/components/responses/RequeteInvalide'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+    get:
+      tags: [annonces]
+      operationId: listerAnnoncesPubliees
+      summary: Consulter les annonces publiées, filtrées et paginées (EF-TRO-02)
+      description: |
+        Ne renvoie que des annonces `PUBLIEE`. Filtres facultatifs et cumulables. Tri : les plus
+        récemment publiées d'abord (`modereeLe` décroissant, puis `id`). Une page au-delà du
+        total renvoie 200 avec `contenu` vide.
+      x-roles: [membre]
+      parameters:
+        - $ref: '#/components/parameters/FiltreCategorie'
+        - $ref: '#/components/parameters/FiltreType'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Taille'
+      responses:
+        '200':
+          description: Une page d'annonces publiées.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageAnnonces'
+        '400':
+          $ref: '#/components/responses/RequeteInvalide'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+
+  /api/v1/annonces/en-attente:
+    get:
+      tags: [moderation]
+      operationId: listerAnnoncesEnAttente
+      summary: Consulter la file des annonces en attente (EF-ADM-02)
+      description: |
+        Renvoie les annonces `EN_ATTENTE`, les plus anciennes d'abord (`creeLe` croissant), dans
+        la limite de 50. Sans paramètre en v1. Un membre sans le rôle `moderateur` reçoit 403.
+        Ce chemin littéral est prioritaire sur `/api/v1/annonces/{id}`.
+      x-roles: [moderateur]
+      responses:
+        '200':
+          description: File d'attente (au plus 50 annonces).
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items:
+                  $ref: '#/components/schemas/Annonce'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+
+  /api/v1/annonces/{id}:
+    get:
+      tags: [annonces]
+      operationId: lireAnnonce
+      summary: Lire une annonce
+      description: |
+        Visibilité (L5 §3) : une annonce `PUBLIEE` est visible de tout membre ; une annonce
+        `EN_ATTENTE` ou `REFUSEE` n'est visible que de son auteur et des modérateurs. Dans les
+        autres cas : 404 (et non 403). `motifRefus` n'est renvoyé qu'à l'auteur et aux modérateurs.
+      x-roles: [membre]
+      parameters:
+        - $ref: '#/components/parameters/AnnonceId'
+      responses:
+        '200':
+          description: L'annonce demandée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Annonce'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+        '404':
+          $ref: '#/components/responses/Introuvable'
+
+  /api/v1/annonces/{id}/moderation:
+    post:
+      tags: [moderation]
+      operationId: modererAnnonce
+      summary: Valider ou refuser une annonce en attente (US2)
+      description: |
+        `VALIDER` fait passer l'annonce à `PUBLIEE` et déclenche l'événement `AnnoncePubliee`
+        (écrit dans l'outbox dans la même transaction, ADR-0012). `REFUSER` exige un `motif`
+        non blanc de 1 à 500 caractères ; pour `VALIDER`, le motif est ignoré.
+        La décision est atomique (verrou optimiste) : de deux décisions simultanées, une seule
+        réussit, l'autre reçoit 409. Un modérateur ne peut pas modérer sa propre annonce (403).
+        Chaque décision est tracée dans le journal d'audit de modération (qui, quand, décision, motif).
+      x-roles: [moderateur]
+      parameters:
+        - $ref: '#/components/parameters/AnnonceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandeModeration'
+            examples:
+              valider:
+                summary: Validation
+                value:
+                  decision: VALIDER
+              refuser:
+                summary: Refus avec motif
+                value:
+                  decision: REFUSER
+                  motif: Photo non conforme
+      responses:
+        '200':
+          description: Décision appliquée ; l'annonce est renvoyée avec son nouveau statut.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Annonce'
+        '400':
+          $ref: '#/components/responses/RequeteInvalide'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          description: |
+            Rôle `moderateur` absent (`.../erreurs/acces-refuse`), ou modérateur auteur de
+            l'annonce (`.../erreurs/auto-moderation`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Probleme'
+              examples:
+                roleAbsent:
+                  summary: Rôle moderateur absent
+                  value:
+                    type: https://troc.petitemaisonepouvante.com/erreurs/acces-refuse
+                    title: Accès refusé
+                    status: 403
+                    detail: Le rôle moderateur est requis.
+                autoModeration:
+                  summary: Modération de sa propre annonce
+                  value:
+                    type: https://troc.petitemaisonepouvante.com/erreurs/auto-moderation
+                    title: Auto-modération interdite
+                    status: 403
+                    detail: Un modérateur ne peut pas modérer sa propre annonce.
+        '404':
+          $ref: '#/components/responses/Introuvable'
+        '409':
+          $ref: '#/components/responses/DejaModeree'
+
+  /api/v1/membres/moi/centres-interet:
+    put:
+      tags: [centres-interet]
+      operationId: remplacerCentresInteret
+      summary: Remplacer ses centres d'intérêt (US3a)
+      description: |
+        Remplace la liste entière (0 à 6 catégories, sans doublon, en majuscules). Une liste
+        vide désabonne de tout. Le membre concerné est celui du jeton.
+      x-roles: [membre]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CentresInteret'
+            example:
+              categories: [FIGURINES, BD]
+      responses:
+        '200':
+          description: Liste enregistrée, renvoyée telle que stockée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CentresInteret'
+        '400':
+          $ref: '#/components/responses/RequeteInvalide'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+    get:
+      tags: [centres-interet]
+      operationId: lireCentresInteret
+      summary: Lire ses centres d'intérêt (US3a)
+      x-roles: [membre]
+      responses:
+        '200':
+          description: Catégories suivies (liste vide si aucune).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CentresInteret'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+
+  /api/v1/membres/moi/notifications:
+    get:
+      tags: [notifications]
+      operationId: listerNotifications
+      summary: Lire ses notifications (US3b)
+      description: |
+        Renvoie les notifications du membre du jeton (filtre par le claim `sub`, jamais par un
+        paramètre), les plus récentes d'abord, dans la limite de 50. Sans paramètre en v1.
+      x-roles: [membre]
+      responses:
+        '200':
+          description: Notifications du membre (liste vide si aucune).
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items:
+                  $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/NonAuthentifie'
+        '403':
+          $ref: '#/components/responses/AccesRefuse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Jeton d'accès Keycloak (realm `pme`). Vérifications : signature (JWKS), `exp`, `iss`
+        (`https://auth.pme.localhost/realms/pme` en local, `https://auth.petitemaisonepouvante.com/realms/pme`
+        en cible) et `aud` contenant `troc-service`. Rôles : claim `realm_access.roles`.
+
+  parameters:
+    AnnonceId:
+      name: id
+      in: path
+      required: true
+      description: Identifiant de l'annonce (UUID). Une valeur mal formée renvoie 404.
+      schema:
+        type: string
+        format: uuid
+    FiltreCategorie:
+      name: categorie
+      in: query
+      required: false
+      description: Filtre par catégorie (valeur exacte, sensible à la casse).
+      schema:
+        $ref: '#/components/schemas/Categorie'
+    FiltreType:
+      name: type
+      in: query
+      required: false
+      description: Filtre par type d'annonce.
+      schema:
+        $ref: '#/components/schemas/TypeAnnonce'
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Numéro de page, à partir de 0.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+    Taille:
+      name: taille
+      in: query
+      required: false
+      description: Nombre d'éléments par page, de 1 à 50.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 50
+        default: 20
+
+  responses:
+    RequeteInvalide:
+      description: Paramètre ou corps invalide ; `errors[]` désigne chaque champ fautif.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Probleme'
+          example:
+            type: https://troc.petitemaisonepouvante.com/erreurs/validation
+            title: Requête invalide
+            status: 400
+            detail: Un ou plusieurs champs sont invalides.
+            errors:
+              - champ: titre
+                message: doit contenir entre 3 et 100 caractères
+    NonAuthentifie:
+      description: Jeton absent, expiré ou invalide.
+      headers:
+        WWW-Authenticate:
+          description: Défi `Bearer` (RFC 6750).
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Probleme'
+          example:
+            type: https://troc.petitemaisonepouvante.com/erreurs/non-authentifie
+            title: Authentification requise
+            status: 401
+            detail: Un jeton d'accès valide est requis.
+    AccesRefuse:
+      description: Rôle requis absent.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Probleme'
+          example:
+            type: https://troc.petitemaisonepouvante.com/erreurs/acces-refuse
+            title: Accès refusé
+            status: 403
+            detail: Le rôle moderateur est requis.
+    Introuvable:
+      description: Annonce inconnue ou non visible pour l'appelant (404 plutôt que 403).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Probleme'
+          example:
+            type: https://troc.petitemaisonepouvante.com/erreurs/introuvable
+            title: Ressource introuvable
+            status: 404
+            detail: Aucune annonce accessible avec cet identifiant.
+    DejaModeree:
+      description: L'annonce n'est plus en attente (statut final `PUBLIEE` ou `REFUSEE`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Probleme'
+          example:
+            type: https://troc.petitemaisonepouvante.com/erreurs/annonce-deja-moderee
+            title: Annonce déjà modérée
+            status: 409
+            detail: L'annonce a déjà le statut PUBLIEE.
+
+  schemas:
+    Categorie:
+      type: string
+      description: Catégorie de l'objet (majuscules, sensible à la casse).
+      enum: [FIGURINES, BD, FILMS, JEUX, AFFICHES, AUTRE]
+    TypeAnnonce:
+      type: string
+      description: Échange ou don.
+      enum: [ECHANGE, DON]
+    EtatObjet:
+      type: string
+      description: État de l'objet proposé.
+      enum: [NEUF, BON, USAGE]
+    StatutAnnonce:
+      type: string
+      description: |
+        Cycle de vie (L5 §3) : `EN_ATTENTE` → `PUBLIEE` ou `REFUSEE`. `PUBLIEE` et `REFUSEE`
+        sont finaux en v1.
+      enum: [EN_ATTENTE, PUBLIEE, REFUSEE]
+    Decision:
+      type: string
+      description: Décision de modération.
+      enum: [VALIDER, REFUSER]
+
+    NouvelleAnnonce:
+      type: object
+      description: Corps du dépôt. Tous les champs sont obligatoires ; les champs inconnus sont ignorés.
+      required: [titre, description, categorie, type, etatObjet]
+      properties:
+        titre:
+          type: string
+          minLength: 3
+          maxLength: 100
+        description:
+          type: string
+          minLength: 10
+          maxLength: 2000
+        categorie:
+          $ref: '#/components/schemas/Categorie'
+        type:
+          $ref: '#/components/schemas/TypeAnnonce'
+        etatObjet:
+          $ref: '#/components/schemas/EtatObjet'
+
+    Annonce:
+      type: object
+      description: Annonce telle que renvoyée par le serveur. Le texte est à échapper à l'affichage.
+      required: [id, titre, description, categorie, type, etatObjet, statut, auteur, creeLe]
+      properties:
+        id:
+          type: string
+          format: uuid
+        titre:
+          type: string
+          minLength: 3
+          maxLength: 100
+        description:
+          type: string
+          minLength: 10
+          maxLength: 2000
+        categorie:
+          $ref: '#/components/schemas/Categorie'
+        type:
+          $ref: '#/components/schemas/TypeAnnonce'
+        etatObjet:
+          $ref: '#/components/schemas/EtatObjet'
+        statut:
+          $ref: '#/components/schemas/StatutAnnonce'
+        auteur:
+          type: string
+          description: Pseudonyme de l'auteur (claim `preferred_username`), fixé par le serveur.
+        creeLe:
+          type: string
+          format: date-time
+        modereeLe:
+          type: [string, 'null']
+          format: date-time
+          description: Date de la décision de modération ; `null` tant que l'annonce est en attente.
+        motifRefus:
+          type: [string, 'null']
+          maxLength: 500
+          description: |
+            Motif du refus. Présent seulement si `statut` vaut `REFUSEE` et si l'appelant est
+            l'auteur ou un modérateur ; sinon absent ou `null`.
+      example:
+        id: 3f0c9a52-7a1e-4d4b-9b7e-2f5f1c1d8a10
+        titre: Figurine Freddy Krueger
+        description: Figurine de 30 cm, boîte d'origine, jamais déballée.
+        categorie: FIGURINES
+        type: ECHANGE
+        etatObjet: NEUF
+        statut: EN_ATTENTE
+        auteur: lucie_m
+        creeLe: '2027-03-01T10:15:30Z'
+        modereeLe: null
+        motifRefus: null
+
+    PageAnnonces:
+      type: object
+      required: [contenu, page, taille, total]
+      properties:
+        contenu:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/Annonce'
+        page:
+          type: integer
+          format: int32
+          minimum: 0
+        taille:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 50
+        total:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Nombre total d'annonces correspondant aux filtres.
+
+    DemandeModeration:
+      type: object
+      description: |
+        `decision` obligatoire. Si `decision` vaut `REFUSER`, `motif` est obligatoire, non blanc,
+        de 1 à 500 caractères. Si `decision` vaut `VALIDER`, `motif` est ignoré.
+      required: [decision]
+      properties:
+        decision:
+          $ref: '#/components/schemas/Decision'
+        motif:
+          type: string
+      if:
+        required: [decision]
+        properties:
+          decision:
+            const: REFUSER
+      then:
+        required: [motif]
+        properties:
+          motif:
+            type: string
+            minLength: 1
+            maxLength: 500
+            pattern: '\S'
+
+    CentresInteret:
+      type: object
+      required: [categories]
+      properties:
+        categories:
+          type: array
+          minItems: 0
+          maxItems: 6
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Categorie'
+
+    Notification:
+      type: object
+      description: Notification in-app (H7), créée par le consommateur interne à partir de l'événement `AnnoncePubliee`.
+      required: [id, annonceId, categorie, titre, creeLe, lue]
+      properties:
+        id:
+          type: string
+          format: uuid
+        annonceId:
+          type: string
+          format: uuid
+        categorie:
+          $ref: '#/components/schemas/Categorie'
+        titre:
+          type: string
+          minLength: 3
+          maxLength: 100
+        creeLe:
+          type: string
+          format: date-time
+        lue:
+          type: boolean
+
+    Probleme:
+      type: object
+      description: Détail d'erreur RFC 9457 (`application/problem+json`).
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: |
+            Type d'erreur, sous `https://troc.petitemaisonepouvante.com/erreurs/` :
+            `validation`, `non-authentifie`, `acces-refuse`, `auto-moderation`, `introuvable`,
+            `annonce-deja-moderee`, `erreur-interne`.
+        title:
+          type: string
+          description: Résumé lisible, stable pour un même `type`.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+          description: Explication pour cette occurrence, sans donnée technique interne.
+        instance:
+          type: string
+          format: uri-reference
+          description: Chemin de la requête concernée.
+        errors:
+          type: array
+          description: Présent pour `validation` (400) seulement ; un élément par champ fautif.
+          items:
+            $ref: '#/components/schemas/ErreurChamp'
+
+    ErreurChamp:
+      type: object
+      required: [champ, message]
+      properties:
+        champ:
+          type: string
+          description: Nom du champ ou du paramètre fautif (ex. `titre`, `motif`, `categories`, `taille`).
+        message:
+          type: string

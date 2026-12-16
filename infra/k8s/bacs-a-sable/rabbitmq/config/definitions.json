@@ -1,0 +1,50 @@
+{
+  "rabbit_version": "4.4.2",
+  "vhosts": [
+    {
+      "name": "pme",
+      "description": "Messagerie de la plateforme PME (troc)",
+      "default_queue_type": "quorum"
+    }
+  ],
+  "exchanges": [
+    {"name": "annonces", "vhost": "pme", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {}},
+    {"name": "annonces.dlx", "vhost": "pme", "type": "fanout", "durable": true, "auto_delete": false, "internal": false, "arguments": {}}
+  ],
+  "queues": [
+    {
+      "name": "troc.notifications",
+      "vhost": "pme",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-dead-letter-exchange": "annonces.dlx",
+        "x-delivery-limit": 3
+      }
+    },
+    {
+      "name": "troc.notifications.dlq",
+      "vhost": "pme",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    }
+  ],
+  "bindings": [
+    {"source": "annonces", "vhost": "pme", "destination": "troc.notifications", "destination_type": "queue", "routing_key": "annonce.publiee.#", "arguments": {}},
+    {"source": "annonces.dlx", "vhost": "pme", "destination": "troc.notifications.dlq", "destination_type": "queue", "routing_key": "", "arguments": {}}
+  ],
+  "policies": [
+    {
+      "name": "dlq-retention-30-jours",
+      "vhost": "pme",
+      "pattern": "^troc\\.notifications\\.dlq$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {"message-ttl": 2592000000}
+    }
+  ]
+}

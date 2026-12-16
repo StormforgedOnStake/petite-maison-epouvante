@@ -1,0 +1,79 @@
+# Application de démonstration : traefik/whoami renvoie la requête reçue (en-têtes, IP).
+# Sert uniquement à prouver la chaîne Internet -> Traefik (TLS) -> pod durci en zone Z2.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: demo-whoami
+  namespace: pme-app
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-whoami
+  namespace: pme-app
+  labels:
+    app.kubernetes.io/name: demo-whoami
+    app.kubernetes.io/part-of: bac-a-sable-t10
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: demo-whoami
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: demo-whoami
+        app.kubernetes.io/part-of: bac-a-sable-t10
+    spec:
+      serviceAccountName: demo-whoami
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: whoami
+          # Version épinglée par étiquette ET empreinte (digest) : l'image ne peut pas changer en silence.
+          image: traefik/whoami:v1.11.0@sha256:200689790a0a0ea48ca45992e0450bc26ccab5307375b41c84dfc4f2475937ab
+          args: ["--port", "8080"]   # port non privilégié (> 1024), possible sans root
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-whoami
+  namespace: pme-app
+spec:
+  selector:
+    app.kubernetes.io/name: demo-whoami
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

@@ -62,7 +62,7 @@ Limites volontaires, contre le « mouton à 5 pattes » :
 | Sécurité | S2 Sécurité applicative (OWASP, STRIDE) | 2→3 | 1→2 | 1→1 | 2→2 | 2→2 | 2→2 | 2→2 | 4→4 | oui |
 | Sécurité | S3 Scans et secrets (Trivy, Gitleaks, ZAP) | 1→2 | **0→2** | 1→1 | 2→2 | 1→1 | 2→3 | 1→2 | 3→3 | oui |
 | Conteneurs | K1 Docker, image multi-stage non-root | 2→3 | 2→2 | 2→2 | 3→3 | 2→2 | 3→3 | 1→1 | 1→1 | non |
-| Conteneurs | K2 Kubernetes, Ingress NGINX, cert-manager | **1→3** | **0→2** | 1→1 | 2→2 | 2→2 | 3→4 | 0→1 | 1→1 | oui |
+| Conteneurs | K2 Kubernetes, Traefik (Ingress), cert-manager | **1→3** | **0→2** | 1→1 | 2→2 | 2→2 | 3→4 | 0→1 | 1→1 | oui |
 | Conteneurs | K3 Helm, NetworkPolicies, HPA | **1→3** | **0→2** | 0→1 | 1→2 | 1→1 | 3→4 | 0→1 | 1→2 | oui |
 | CI/CD | C1 GitHub Actions, quality gates | 2→3 | 1→2 | 1→1 | 2→2 | 1→1 | 3→4 | 2→2 | 1→2 | oui |
 | Qualité | Q1 JUnit, Testcontainers | 3→3 | 2→3 | 1→1 | 1→1 | 2→2 | 2→2 | 3→3 | 1→1 | non |
@@ -124,7 +124,7 @@ Prérequis : poste Ubuntu avec Docker, `kubectl`, `helm`, `k3d` installés ; Jav
 | Jour | Théorie (environ 30 %) | Atelier (environ 70 %) | Animateur |
 |---|---|---|---|
 | 0 (0,5 j) | — | Pré-test : O1 à O4 notés, sans aide | LD |
-| 1 | Pod, Deployment, Service, Namespace, sondes liveness et readiness ; Ingress | Rejouer T10 : cluster k3d, déploiement du `troc-service`, Ingress NGINX | Externe |
+| 1 | Pod, Deployment, Service, Namespace, sondes liveness et readiness ; Ingress | Rejouer T10 : cluster k3d, déploiement du `troc-service`, Ingress Traefik | Externe |
 | 2 | TLS et cert-manager ; Helm (templates, values, `lint`) ; ressources et limites | Écrire le chart du `troc-service` ; émettre un certificat de test ; premier jet de NetworkPolicy | Externe |
 | 3 | Réseau, DNS, diagnostic ; lecture d'événements et de logs | Déployer Keycloak (T11) et RabbitMQ (T12) ; 3 incidents injectés (image introuvable, sonde en échec, certificat en attente) | FS |
 | 4 (0,5 j) | — | Post-test : mêmes épreuves que le jour 0, avec des incidents différents | LD |

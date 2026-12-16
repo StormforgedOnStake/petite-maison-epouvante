@@ -102,7 +102,7 @@ sequenceDiagram
   Dev->>CI: tag vX.Y.Z (prévu) ou workflow_dispatch
   CI->>REG: image versionnée + chart Helm
   Lead->>K: helm upgrade --install (démo, cluster k3d uniquement)
-  K-->>Lead: probes readiness OK, HTTPS via Ingress NGINX
+  K-->>Lead: probes readiness OK, HTTPS via Traefik (ADR-0010)
 ```
 
 Le déploiement en cluster managé européen n'est pas automatisé en V1 : la consigne n'exige

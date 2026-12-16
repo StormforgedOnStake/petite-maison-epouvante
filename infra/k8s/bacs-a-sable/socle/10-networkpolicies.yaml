@@ -1,0 +1,127 @@
+# NetworkPolicies du socle : tout est interdit par défaut (entrée ET sortie), puis on ouvre
+# explicitement. Appliquées par kube-router, le contrôleur NetworkPolicy intégré à k3s.
+# Les flux Z2 -> Z3 (5432, 5672) et Z4 -> Z2 (scrape 8080) seront ajoutés avec les composants
+# concernés (T12 RabbitMQ, T24).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: refus-par-defaut
+  namespace: pme-app
+spec:
+  podSelector: {}       # tous les pods du namespace
+  policyTypes:
+    - Ingress
+    - Egress            # aucune règle listée = rien n'entre, rien ne sort
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: autoriser-dns
+  namespace: pme-app
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: refus-par-defaut
+  namespace: pme-donnees
+spec:
+  podSelector: {}       # tous les pods du namespace
+  policyTypes:
+    - Ingress
+    - Egress            # aucune règle listée = rien n'entre, rien ne sort
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: autoriser-dns
+  namespace: pme-donnees
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: refus-par-defaut
+  namespace: pme-outillage
+spec:
+  podSelector: {}       # tous les pods du namespace
+  policyTypes:
+    - Ingress
+    - Egress            # aucune règle listée = rien n'entre, rien ne sort
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: autoriser-dns
+  namespace: pme-outillage
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+# Z1 (Traefik, kube-system) -> Z2 (pme-app) sur le port applicatif 8080 uniquement.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: autoriser-entree-depuis-traefik
+  namespace: pme-app
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: 8080

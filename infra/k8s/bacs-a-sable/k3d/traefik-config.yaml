@@ -1,0 +1,45 @@
+# Surcharge des valeurs du chart Traefik embarqué dans k3s (chart 42.4.1, Traefik 3.7.19
+# avec k3s v1.37.3+k3s1). k3s fusionne ce HelmChartConfig avec ses propres valeurs et
+# réinstalle Traefik (job helm-install-traefik dans kube-system).
+# Remplace Ingress NGINX, retiré depuis mars 2026 (ADR-0010).
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    ports:
+      web:
+        # Tout le trafic HTTP (port 80) est redirigé de façon permanente vers HTTPS (port 443).
+        http:
+          redirections:
+            entryPoint:
+              to: websecure
+              scheme: https
+              permanent: true
+      traefik:
+        # Port interne du tableau de bord / API : jamais publié hors du cluster.
+        expose:
+          default: false
+    api:
+      # Tableau de bord désactivé : aucun accès public (en cas de besoin de diagnostic,
+      # le réactiver ponctuellement et y accéder par « kubectl port-forward » uniquement).
+      dashboard: false
+    ingressRoute:
+      dashboard:
+        enabled: false
+    providers:
+      kubernetesCRD:
+        # Un Middleware ne peut être utilisé que dans son propre namespace.
+        allowCrossNamespace: false
+        # Seul kube-system (zone Z1 bordure) peut définir la TLSOption « default » du cluster.
+        defaultTLSResourcesNamespace: kube-system
+    global:
+      # Pas d'appel sortant vers traefik.io (vérification de version, télémétrie).
+      checkNewVersion: false
+      sendAnonymousUsage: false
+    accessLog:
+      # Journal d'accès au format JSON (traçabilité ; collecté par Loki en Z4 plus tard).
+      enabled: true
+      format: json

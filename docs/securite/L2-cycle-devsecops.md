@@ -109,7 +109,7 @@ Failures (transport) ; STRIDE S, T, E.
 | Mesure | Outil ou pratique | Preuve ou artefact | État | Indicateur |
 |---|---|---|---|---|
 | Déploiement reproductible, par SHA, depuis la CI (J8) | Helm sur k3d | Chart `infra/` | prévu S6 (T24) | — |
-| TLS et HSTS en bordure Z1 | Ingress NGINX, cert-manager | [ADR-0007](../adr/0007-kubernetes-helm.md), C4 | décidé ; prévu S3 (T10, bac à sable) | — |
+| TLS et HSTS en bordure Z1 | Traefik (remplace Ingress NGINX, retiré en mars 2026), cert-manager | [ADR-0010](../adr/0010-traefik-remplace-ingress-nginx.md), C4 | prouvé en bac à sable S3 (T10) ; cible S6 (T24) | — |
 | NetworkPolicies par zone : refus par défaut ; Z3 joignable depuis `troc-service` et le consommateur seulement ; Z4 limité au scrape | NetworkPolicy | Manifestes du chart | prévu S6 (T24) | — |
 | `securityContext` : `runAsNonRoot`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`, `readOnlyRootFilesystem` avec `emptyDir` sur `/tmp` | Helm | Manifestes du chart | prévu S6 (T24) | — |
 | Secrets en Secret Kubernetes, valeurs injectées au déploiement, jamais dans `values.yaml` | Kubernetes, secrets GitHub | Chart et workflow | prévu S6 (T24) | I3 (Gitleaks) |
@@ -126,9 +126,9 @@ Resource Consumption ; STRIDE S, D, E.
 | Authentification OIDC (Authorization Code + PKCE), `troc-service` valide les JWT, aucun mot de passe stocké | Keycloak 26, Spring Security | [ADR-0006](../adr/0006-keycloak.md) ; realm exporté en JSON | décidé ; prévu S3 (T11), S5 (T18) | — |
 | Rôles `membre`, `moderateur`, `admin` ; moindre privilège | Keycloak | Realm JSON | prévu S3 (T11) | — |
 | Jetons d'accès courts (5 min proposées), MFA pour `moderateur` et `admin`, blocage après échecs répétés | Keycloak | Realm JSON | prévu S3 (T11), valeurs à valider | — |
-| Limitation de débit sur `/api` | Ingress NGINX | Annotations du chart | prévu S6 (T24) | I4 (indirect) |
+| Limitation de débit sur `/api` | Traefik (middleware RateLimit) | Annotations du chart | prévu S6 (T24) | I4 (indirect) |
 | Sauvegardes PostgreSQL chiffrées en UE et export du realm | Offre managée du cluster UE ([ADR-0004](../adr/0004-postgresql.md)) | Procédure de restauration testée | décrit en cible ; non déployé en démo | — |
-| Surface d'exposition réduite : seuls `/`, `/api`, `/auth` routés ; Actuator limité | Ingress NGINX, Spring Boot | C4, [application.yaml](../../services/troc-service/src/main/resources/application.yaml) | application.yaml en place ; routage prévu S6 (T24) | I3 |
+| Surface d'exposition réduite : seuls `/`, `/api`, `/auth` routés ; Actuator limité | Traefik, Spring Boot | C4, [application.yaml](../../services/troc-service/src/main/resources/application.yaml) | application.yaml en place ; routage prévu S6 (T24) | I3 |
 
 ### 3.8 Monitor
 

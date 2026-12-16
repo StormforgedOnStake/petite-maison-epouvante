@@ -1,0 +1,138 @@
+# Keycloak 26.8.3 du bac à sable k3d (T11). Zone Z2 applicative, namespace pme-app.
+#
+# BASE DE DONNÉES : « dev-file » (H2 embarquée dans un emptyDir), ASSUMÉ EN BAC À SABLE :
+#   - les données disparaissent à chaque redémarrage du pod : le realm est réimporté depuis la
+#     ConfigMap, les comptes de test doivent être recréés (infra/keycloak/creer-comptes-test.sh) ;
+#   - une seule réplique possible (strategy Recreate).
+# CIBLE (V1, décision S3 n°4) : base « keycloak » dédiée, utilisateur distinct, dans le PostgreSQL
+#   de la zone Z3 (pme-donnees). Remplacer alors KC_DB=dev-file par :
+#     KC_DB=postgres, KC_DB_URL=jdbc:postgresql://postgres.pme-donnees.svc.cluster.local:5432/keycloak,
+#     KC_DB_USERNAME / KC_DB_PASSWORD depuis un Secret, et passer à 2 répliques (cache distribué).
+#
+# Secret admin : créé par commande (voir infra/keycloak/README.md), jamais versionné.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  namespace: pme-app
+  labels:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/component: identite
+    app.kubernetes.io/part-of: pme
+    app.kubernetes.io/version: "26.8.3"
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: keycloak
+        app.kubernetes.io/component: identite
+        app.kubernetes.io/part-of: pme
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 0          # l'image Keycloak donne les droits d'écriture au groupe root (0)
+        fsGroup: 0
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: keycloak
+          # Docker Hub ; image identique : quay.io/keycloak/keycloak:26.8.3
+          image: keycloak/keycloak:26.8.3
+          imagePullPolicy: IfNotPresent
+          args: ["start", "--import-realm"]
+          env:
+            - name: KC_DB
+              value: dev-file
+            # TLS terminé par Traefik : Keycloak parle HTTP dans le cluster et fait confiance
+            # aux en-têtes X-Forwarded-* posés par le proxy.
+            - name: KC_HTTP_ENABLED
+              value: "true"
+            - name: KC_HTTP_PORT
+              value: "8080"
+            - name: KC_PROXY_HEADERS
+              value: xforwarded
+            # N'accepter les en-têtes X-Forwarded-* que des adresses du proxy. Bac à sable : plage des
+            # pods k3s (10.42.0.0/16). Cible : adresses de Traefik.
+            - name: KC_PROXY_TRUSTED_ADDRESSES
+              value: "10.42.0.0/16"
+            # URL publique : fixe l'émetteur (iss) des jetons, quel que soit le chemin d'accès.
+            - name: KC_HOSTNAME
+              value: https://auth.pme.localhost
+            # Les appels directs au Service (ex. échange de code OIDC depuis un pod, T22) utilisent
+            # l'URL interne de la requête plutôt que l'URL publique.
+            - name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC
+              value: "true"
+            # Console d'administration NON exposée par l'Ingress : accès par
+            # kubectl port-forward svc/keycloak 8180:8080 puis http://localhost:8180/admin/
+            - name: KC_HOSTNAME_ADMIN
+              value: http://localhost:8180
+            - name: KC_HEALTH_ENABLED
+              value: "true"
+            - name: KC_METRICS_ENABLED
+              value: "true"
+            - name: KC_LOG_CONSOLE_OUTPUT
+              value: json      # journaux structurés (events Keycloak) pour Loki (Z4)
+            - name: JAVA_OPTS_KC_HEAP
+              value: "-XX:MaxRAMPercentage=70"
+          envFrom:
+            - secretRef:
+                name: keycloak-admin   # KC_BOOTSTRAP_ADMIN_USERNAME / KC_BOOTSTRAP_ADMIN_PASSWORD
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: management
+              containerPort: 9000   # /health, /metrics : jamais exposé par l'Ingress
+          startupProbe:
+            httpGet:
+              path: /health/started
+              port: management
+            periodSeconds: 5
+            failureThreshold: 60    # jusqu'à 5 min : premier démarrage (build Quarkus + import)
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: management
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: management
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 768Mi
+            limits:
+              cpu: "2"
+              memory: 1536Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            # Système de fichiers en écriture : « start » reconstruit Quarkus dans /opt/keycloak/lib
+            # au premier lancement. Cible : image optimisée (kc.sh build) + readOnlyRootFilesystem.
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: realm
+              mountPath: /opt/keycloak/data/import
+              readOnly: true
+            - name: donnees
+              mountPath: /opt/keycloak/data/h2
+      volumes:
+        - name: realm
+          configMap:
+            name: keycloak-realm-pme
+        - name: donnees
+          emptyDir:
+            sizeLimit: 512Mi

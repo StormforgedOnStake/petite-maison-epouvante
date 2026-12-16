@@ -11,7 +11,7 @@ T06;Cartographier les compétences et concevoir l'action de formation;task;1;S2;
 T07;Reformuler les exigences fonctionnelles de toute la plateforme;task;2;S2;N2;agent-doc;L5
 T08;Rédiger les user stories du troc et leurs critères Gherkin;task;2;S2;N2;agent-qualite;L5
 T09;Concevoir l'architecture technique C4 avec zones de sécurité;task;2;S3;N3;agent-archi;L6
-T10;Bac à sable 1 : k3d + Ingress NGINX + cert-manager (TLS);task;2;S3;N3;agent-devops;L7
+T10;Bac à sable 1 : k3d + Traefik + cert-manager (TLS);task;2;S3;N3;agent-devops;L7
 T11;Bac à sable 2 : Keycloak OIDC + Spring Security (rôles);task;2;S3;N3;agent-secu;L7
 T12;Bac à sable 3 : RabbitMQ sur Kubernetes, publication / consommation;task;2;S3;N2;agent-dev;L7
 T13;Rédiger le rapport d'expérimentation (protocole, limites, décision);task;2;S4;N2;agent-doc;L7

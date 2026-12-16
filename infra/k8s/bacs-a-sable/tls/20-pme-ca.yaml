@@ -1,0 +1,25 @@
+# Étape 2 : la CA racine locale « pme-ca » (ECDSA P-256), signée par pme-selfsigned.
+# Sa clé privée reste dans le Secret pme-ca-secret du namespace cert-manager (jamais exportée) ;
+# seul le certificat public est extrait par scripts/demarrer.sh dans ./pme-ca.crt.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: pme-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: pme-ca
+  subject:
+    organizations:
+      - La Petite Maison de l'Epouvante (bac a sable local)
+  secretName: pme-ca-secret
+  duration: 2160h      # 90 jours : CA de bac à sable, volontairement courte
+  renewBefore: 360h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    name: pme-selfsigned
+    kind: ClusterIssuer
+    group: cert-manager.io

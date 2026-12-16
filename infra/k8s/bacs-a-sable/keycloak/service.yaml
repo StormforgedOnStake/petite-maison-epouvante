@@ -1,0 +1,19 @@
+# Service interne : port HTTP seulement (le port de management 9000 n'est pas publié).
+# troc-service y lit les clés publiques : TROC_SECURITE_JWK_SET_URI=
+#   http://keycloak.pme-app.svc.cluster.local:8080/realms/pme/protocol/openid-connect/certs
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  namespace: pme-app
+  labels:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/part-of: pme
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: keycloak
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

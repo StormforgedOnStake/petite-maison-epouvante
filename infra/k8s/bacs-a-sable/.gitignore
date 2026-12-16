@@ -1,0 +1,2 @@
+# Certificat public de la CA locale, régénéré à chaque démarrage (non secret, mais propre à chaque poste).
+pme-ca.crt
