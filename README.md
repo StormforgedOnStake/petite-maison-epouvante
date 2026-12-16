@@ -86,7 +86,7 @@ docker run --rm -p 8080:8080 pme/troc-service:dev
 - Conventions : [CONTRIBUTING.md](CONTRIBUTING.md), [Definition of Done](docs/conventions/definition-of-done.md)
 - Sprints : [sprint 0](docs/sprints/sprint-0.md), [sprint 1](docs/sprints/sprint-1.md), [sprint 2](docs/sprints/sprint-2.md)
 - Qualité : [dossier qualité L1](docs/qualite/L1-dossier-qualite.md), [journal des indicateurs](docs/qualite/journal-indicateurs.md)
-- Processus : [L2 cycle DevSecOps](docs/securite/L2-cycle-devsecops.md), [L3 pipeline CI/CD](docs/cicd/L3-pipeline-cicd.md), [L4 compétences et formation](docs/competences/L4-competences-formation.md)
+- Processus : [L2 cycle DevSecOps](docs/securite/L2-cycle-devsecops.md), [NIS 2 applicabilité](docs/securite/NIS2-applicabilite.md), [L3 pipeline CI/CD](docs/cicd/L3-pipeline-cicd.md), [L4 compétences et formation](docs/competences/L4-competences-formation.md)
 - Exigences : [L5 exigences de la plateforme](docs/exigences/L5-exigences-fonctionnelles.md), [L5 backlog du troc](docs/exigences/L5-backlog-troc.md)
 - Cadrage et backlog : [cadrage V1](docs/cadrage/T01-cadrage-v1.md), [backlog et board Kanban](docs/backlog/README.md)
 

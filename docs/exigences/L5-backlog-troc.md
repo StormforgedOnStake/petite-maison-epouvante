@@ -218,10 +218,10 @@ en plus la décision d'architecture RabbitMQ de T09.
 ## 10. Points à vérifier par le Lead Dev
 
 1. **Incohérence ADR / C4** : l'ADR-0005 nomme l'exchange `annonces` (topic, clé par catégorie), le C4 `annonces.publiees`. Les scénarios disent seulement « publié sur RabbitMQ » ; à trancher en T09 / T12.
-2. Valider les choix de §2 (surtout les catégories, `etatObjet` et la décision `VALIDER` / `REFUSER`).
-3. L'auteur peut-il modérer sa propre annonce s'il est aussi modérateur ? Non couvert (US2-06 teste un simple membre).
+2. ✅ Choix de §2 validés par le Lead Dev le 2026-12-16 ; T09 et T17 les figent.
+3. ✅ Décidé le 2026-12-16 : un modérateur ne modère pas sa propre annonce (403) ; scénario à ajouter en T18.
 4. Publication fiable de l'événement (outbox ou après commit, ouvert au C4) : sans outbox, US3-05 peut échouer si le service s'arrête entre commit et publication.
-5. US3 à 8 points : découper en US3a et US3b ?
+5. ✅ Décidé le 2026-12-16 : US3 est découpée en US3a (centres d'intérêt, EF-TRO-04) et US3b (notification, EF-TRO-05) ; backlog et issues mis à jour en S6.
 6. H5 à H8 ont été validées par le Lead Dev le 2026-12-16 : le backlog s'appuie dessus.
 7. Les noms de steps seront figés en T21 ; la table des comptes de test doit correspondre au realm exporté en T11.
 8. Contenu des annonces : aucun assainissement HTML décidé (échappement à l'affichage Thymeleaf, à confirmer avec le scan ZAP, T16).

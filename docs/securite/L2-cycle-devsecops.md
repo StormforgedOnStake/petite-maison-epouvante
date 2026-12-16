@@ -143,6 +143,7 @@ modéré une annonce) et D.
 | Relevé hebdomadaire des indicateurs et des dérogations ouvertes (0 attendue à J4) | Journal | [journal-indicateurs.md](../qualite/journal-indicateurs.md) | en place (I3 non outillé avant S5) | I1 à I4 |
 | Scans planifiés : historique complet Gitleaks, Trivy sur l'image publiée | GitHub Actions (`schedule`) | Workflow | prévu S5 (T16) | I3 |
 | Audit OWASP Top 10 et STRIDE, puis plan de remédiation | Revue N3 | L10 | prévu S7 (T27, T28) | I3 |
+| Procédure de notification d'incident (NIS 2 art. 23, RGPD art. 33) | Procédure écrite : [NIS2-applicabilite §5](../securite/NIS2-applicabilite.md) | Document de procédure | décrite, hors V1 | — |
 | Détection d'intrusion à l'exécution (Falco) | Falco | — | proposition, ADR requise | — |
 
 ## 4. Shift-left : où chaque contrôle arrête une faille
@@ -173,7 +174,7 @@ sont traités à l'audit (T27).
 3. À expiration, le contrôle redevient rouge sans intervention ; il faut corriger ou renouveler par une nouvelle PR.
 4. Les dérogations ouvertes sont comptées chaque vendredi dans le journal (cible : 0 à J4, le 26 mars).
 
-## 5. RGPD et hébergement UE
+## 5. Conformité : RGPD, NIS 2 et hébergement UE
 
 | Sujet | Position | État |
 |---|---|---|
@@ -185,6 +186,9 @@ sont traités à l'audit (T27).
 | Outils tiers hors UE | Code et CI sur GitHub ; SonarQube Cloud si retenu (ADR de T15). Ils ne reçoivent que du code et des données fictives | À confirmer |
 | Logs | Pseudonyme ou identifiant interne, pas d'e-mail en clair, rétention courte | Prévu S6 (T23) |
 | Droits des personnes (accès, effacement) | Suppression d'un membre : Keycloak puis annonces et notifications associées | Hors V1, à décrire en L10 |
+| NIS 2 : applicabilité | Hypothèse : petite entreprise, donc probablement hors champ aujourd'hui ; bascule à 50 salariés ou 10 M€ (CA et bilan). Analyse dans [NIS2-applicabilite](../securite/NIS2-applicabilite.md) | À vérifier (effectif et CA non connus) |
+| NIS 2 : référentiel volontaire | Les 10 mesures de l'article 21 servent de grille de contrôle de L2 (« conforme par conception ») | Correspondance en [NIS2-applicabilite §4](../securite/NIS2-applicabilite.md) |
+| NIS 2 : suivi de la transposition | Loi adoptée le 15 décembre 2026, non promulguée ; décrets attendus ; test MonEspaceNIS2 à faire | Veille, [NIS2-applicabilite §6](../securite/NIS2-applicabilite.md) |
 
 En production, il faudrait en plus un registre des traitements, une base légale, une durée de
 conservation et un contrat de sous-traitance avec l'hébergeur. Ils sont hors périmètre du prototype.
