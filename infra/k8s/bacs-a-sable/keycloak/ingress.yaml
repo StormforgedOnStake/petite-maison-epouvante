@@ -1,0 +1,42 @@
+# https://auth.pme.localhost : bordure Traefik (ADR-0010), TLS par cert-manager (CA locale pme-ca).
+# Seuls le realm applicatif et les ressources statiques sont exposés (/realms/pme/, /resources/) :
+# ni /realms/master (realm d'administration), ni /admin/ (console : port-forward), ni /health
+# ou /metrics (port de management interne).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: keycloak
+  namespace: pme-app
+  labels:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/part-of: pme
+  annotations:
+    cert-manager.io/cluster-issuer: pme-ca-issuer
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    # Middleware Traefik défini par T10 (namespace pme-app, nom en-tetes-securite).
+    traefik.ingress.kubernetes.io/router.middlewares: pme-app-en-tetes-securite@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - auth.pme.localhost
+      secretName: auth-pme-localhost-tls
+  rules:
+    - host: auth.pme.localhost
+      http:
+        paths:
+          - path: /realms/pme/
+            pathType: Prefix
+            backend:
+              service:
+                name: keycloak
+                port:
+                  name: http
+          - path: /resources/
+            pathType: Prefix
+            backend:
+              service:
+                name: keycloak
+                port:
+                  name: http

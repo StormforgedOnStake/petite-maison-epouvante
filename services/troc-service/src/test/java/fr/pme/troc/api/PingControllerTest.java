@@ -13,9 +13,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
+import fr.pme.troc.securite.SecuriteConfig;
+
 @WebMvcTest(PingController.class)
+@Import(SecuriteConfig.class) // vraies règles de sécurité : /api/v1/ping doit rester public
 class PingControllerTest {
 
     private static final Instant FIXED = Instant.parse("2027-01-04T09:00:00Z");
@@ -33,6 +37,7 @@ class PingControllerTest {
 
     @Test
     void ping_renvoie_le_nom_du_service_et_ok() throws Exception {
+        // Sans en-tête Authorization : la sonde de fumée est publique.
         mockMvc.perform(get("/api/v1/ping"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.service").value("troc-service"))

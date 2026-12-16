@@ -4,6 +4,24 @@ spring:
   threads:
     virtual:
       enabled: true
+  # T12 : connexion RabbitMQ (Spring AMQP 0-9-1), utilisée seulement si troc.messagerie.actif=true.
+  rabbitmq:
+    virtual-host: ${SPRING_RABBITMQ_VIRTUAL_HOST:pme}
+    connection-timeout: 5s
+    # Publisher confirms (ack/nack du broker) et returns (message non routé) : voir PublicateurAnnoncePubliee.
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    # Pas de RabbitAdmin : la topologie vient de definitions.json (le compte « troc » n'a pas le droit
+    # de déclarer, moindre privilège). Le consommateur ne fait qu'une déclaration passive de la file.
+    dynamic: false
+    listener:
+      simple:
+        # Nack avec remise des erreurs inattendues (borné par x-delivery-limit de la file quorum) ;
+        # les messages invalides sont rejetés explicitement (AmqpRejectAndDontRequeueException).
+        default-requeue-rejected: true
+        prefetch: 10
 
 server:
   port: 8080
@@ -13,6 +31,11 @@ server:
     include-message: never
 
 management:
+  health:
+    # T12 : l'indicateur « rabbit » n'existe que si la messagerie est active ; il apparaît alors dans
+    # /actuator/health (diagnostic) mais PAS dans les sondes (voir groupe readiness ci-dessous).
+    rabbit:
+      enabled: ${troc.messagerie.actif:false}
   endpoints:
     web:
       exposure:
@@ -22,6 +45,14 @@ management:
       probes:
         enabled: true
       show-details: never
+      group:
+        # T12 : la readiness ne dépend que de l'état applicatif, pas du broker. Un broker absent ne
+        # doit pas retirer le pod du Service (le troc-service sert d'autres routes, et la messagerie
+        # reconnecte seule) ; l'indicateur « rabbit » reste lisible dans /actuator/health.
+        readiness:
+          include: readinessState
+        liveness:
+          include: livenessState
   info:
     env:
       enabled: true
@@ -29,3 +60,28 @@ management:
 info:
   app:
     description: Espace de troc communautaire (POC V1)
+
+# T11 : validation des jetons Keycloak (resource server OAuth2, ADR-0006).
+# Valeurs par défaut = Keycloak du compose local (infra/local). Surchargées par variables
+# d'environnement en k3d / cible. Aucune connexion à Keycloak au démarrage : les clés publiques
+# (JWKS) sont chargées à la première requête authentifiée.
+troc:
+  securite:
+    # Claim « iss » attendu, à l'identique (URL PUBLIQUE de Keycloak vue par les clients).
+    emetteur: ${TROC_SECURITE_EMETTEUR:http://localhost:8180/realms/pme}
+    # Valeur qui doit figurer dans le claim « aud » (mapper d'audience du realm).
+    audience: ${TROC_SECURITE_AUDIENCE:troc-service}
+    # Vide = <emetteur>/protocol/openid-connect/certs. En k3d : URL interne du Service Keycloak.
+    jwk-set-uri: ${TROC_SECURITE_JWK_SET_URI:}
+  bac-a-sable:
+    # Routes /api/v1/bac-a-sable/** (preuve des rôles, à retirer en T17). Désactivées par défaut.
+    actif: ${TROC_BAC_A_SABLE_ACTIF:false}
+  # T12 : messagerie RabbitMQ (Spring AMQP classique, AMQP 0-9-1). Désactivée par défaut : sans broker,
+  # le service démarre et les tests passent. Avec TROC_MESSAGERIE_ACTIF=true et un broker absent, le
+  # service démarre quand même : le conteneur d'écoute retente la connexion toutes les 5 s.
+  # Connexion : SPRING_RABBITMQ_HOST (défaut localhost), SPRING_RABBITMQ_PORT (5672),
+  # SPRING_RABBITMQ_USERNAME, SPRING_RABBITMQ_PASSWORD (aucune valeur dans le dépôt : Secret
+  # Kubernetes), SPRING_RABBITMQ_VIRTUAL_HOST (défaut pme).
+  messagerie:
+    actif: ${TROC_MESSAGERIE_ACTIF:false}
+    delai-confirmation: ${TROC_MESSAGERIE_DELAI_CONFIRMATION:5s}

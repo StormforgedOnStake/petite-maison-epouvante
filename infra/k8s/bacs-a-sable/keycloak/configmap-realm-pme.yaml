@@ -1,0 +1,164 @@
+# FICHIER GÉNÉRÉ par infra/keycloak/generer-configmap.sh depuis infra/keycloak/realm-pme.json.
+# Ne pas modifier à la main : modifier le JSON puis relancer le script.
+apiVersion: v1
+data:
+  realm-pme.json: |
+    {
+      "realm": "pme",
+      "displayName": "La Petite Maison de l'Épouvante",
+      "enabled": true,
+      "sslRequired": "external",
+      "registrationAllowed": false,
+      "registrationEmailAsUsername": false,
+      "rememberMe": false,
+      "verifyEmail": false,
+      "loginWithEmailAllowed": false,
+      "duplicateEmailsAllowed": false,
+      "resetPasswordAllowed": false,
+      "editUsernameAllowed": false,
+      "internationalizationEnabled": true,
+      "supportedLocales": ["fr"],
+      "defaultLocale": "fr",
+
+      "bruteForceProtected": true,
+      "permanentLockout": false,
+      "failureFactor": 5,
+      "waitIncrementSeconds": 60,
+      "maxFailureWaitSeconds": 900,
+      "maxDeltaTimeSeconds": 43200,
+      "quickLoginCheckMilliSeconds": 1000,
+      "minimumQuickLoginWaitSeconds": 60,
+
+      "passwordPolicy": "length(12) and maxLength(128) and notUsername and notEmail and passwordHistory(5)",
+
+      "accessTokenLifespan": 300,
+      "accessTokenLifespanForImplicitFlow": 300,
+      "accessCodeLifespan": 60,
+      "accessCodeLifespanLogin": 1800,
+      "accessCodeLifespanUserAction": 300,
+      "ssoSessionIdleTimeout": 1800,
+      "ssoSessionMaxLifespan": 36000,
+      "offlineSessionIdleTimeout": 2592000,
+      "offlineSessionMaxLifespanEnabled": true,
+      "offlineSessionMaxLifespan": 5184000,
+      "revokeRefreshToken": true,
+      "refreshTokenMaxReuse": 0,
+      "defaultSignatureAlgorithm": "RS256",
+
+      "eventsEnabled": true,
+      "eventsExpiration": 31536000,
+      "eventsListeners": ["jboss-logging"],
+      "adminEventsEnabled": true,
+      "adminEventsDetailsEnabled": false,
+
+      "roles": {
+        "realm": [
+          {
+            "name": "membre",
+            "description": "Membre de l'espace de troc : dépose et consulte des annonces."
+          },
+          {
+            "name": "moderateur",
+            "description": "Modère les annonces en attente (US2). Attribué en plus de membre."
+          },
+          {
+            "name": "admin",
+            "description": "Administration fonctionnelle de la plateforme (hors console Keycloak)."
+          }
+        ]
+      },
+
+      "clients": [
+        {
+          "clientId": "troc-service",
+          "name": "API troc-service (audience des jetons)",
+          "description": "Resource server : aucun flux, sert uniquement d'audience (aud) des jetons.",
+          "enabled": true,
+          "bearerOnly": true,
+          "publicClient": false,
+          "standardFlowEnabled": false,
+          "implicitFlowEnabled": false,
+          "directAccessGrantsEnabled": false,
+          "serviceAccountsEnabled": false,
+          "frontchannelLogout": false,
+          "protocol": "openid-connect"
+        },
+        {
+          "clientId": "troc-web",
+          "name": "Front Thymeleaf de troc-service",
+          "description": "Client confidentiel, Authorization Code + PKCE S256. Le secret est généré par Keycloak à l'import (jamais dans le dépôt).",
+          "enabled": true,
+          "publicClient": false,
+          "clientAuthenticatorType": "client-secret",
+          "standardFlowEnabled": true,
+          "implicitFlowEnabled": false,
+          "directAccessGrantsEnabled": false,
+          "serviceAccountsEnabled": false,
+          "consentRequired": false,
+          "fullScopeAllowed": true,
+          "frontchannelLogout": true,
+          "protocol": "openid-connect",
+          "rootUrl": "https://troc.pme.localhost",
+          "baseUrl": "/",
+          "redirectUris": ["https://troc.pme.localhost/login/oauth2/code/keycloak"],
+          "webOrigins": ["https://troc.pme.localhost"],
+          "attributes": {
+            "pkce.code.challenge.method": "S256",
+            "post.logout.redirect.uris": "https://troc.pme.localhost/",
+            "oauth2.device.authorization.grant.enabled": "false",
+            "oidc.ciba.grant.enabled": "false"
+          },
+          "protocolMappers": [
+            {
+              "name": "audience-troc-service",
+              "protocol": "openid-connect",
+              "protocolMapper": "oidc-audience-mapper",
+              "consentRequired": false,
+              "config": {
+                "included.client.audience": "troc-service",
+                "access.token.claim": "true",
+                "id.token.claim": "false",
+                "introspection.token.claim": "true"
+              }
+            }
+          ]
+        },
+        {
+          "clientId": "troc-tests",
+          "name": "Tests automatisés (BAC À SABLE UNIQUEMENT)",
+          "description": "Client public avec Direct Access Grants (mot de passe) : réservé au realm de bac à sable, interdit en cible.",
+          "enabled": true,
+          "publicClient": true,
+          "standardFlowEnabled": false,
+          "implicitFlowEnabled": false,
+          "directAccessGrantsEnabled": true,
+          "serviceAccountsEnabled": false,
+          "consentRequired": false,
+          "fullScopeAllowed": true,
+          "frontchannelLogout": false,
+          "protocol": "openid-connect",
+          "attributes": {
+            "oauth2.device.authorization.grant.enabled": "false",
+            "oidc.ciba.grant.enabled": "false"
+          },
+          "protocolMappers": [
+            {
+              "name": "audience-troc-service",
+              "protocol": "openid-connect",
+              "protocolMapper": "oidc-audience-mapper",
+              "consentRequired": false,
+              "config": {
+                "included.client.audience": "troc-service",
+                "access.token.claim": "true",
+                "id.token.claim": "false",
+                "introspection.token.claim": "true"
+              }
+            }
+          ]
+        }
+      ]
+    }
+kind: ConfigMap
+metadata:
+  name: keycloak-realm-pme
+  namespace: pme-app

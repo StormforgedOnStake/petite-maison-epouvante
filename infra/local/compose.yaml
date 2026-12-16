@@ -34,14 +34,25 @@ services:
       retries: 10
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8
-    command: ["start-dev"]
+    # T11 : Keycloak 26.8.3 (Docker Hub, même image que quay.io/keycloak/keycloak:26.8.3).
+    # start-dev : base H2 embarquée (dev-file), HTTP, réservé au poste local.
+    image: keycloak/keycloak:26.8.3
+    command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       KC_HEALTH_ENABLED: "true"
     ports:
-      - "127.0.0.1:8180:8080"
+      - "127.0.0.1:8180:8080"   # http://localhost:8180 = émetteur par défaut de troc-service
+      - "127.0.0.1:9100:9000"   # port de management : /health/ready
+    volumes:
+      # Realm « pme » importé au premier démarrage (ignoré s'il existe déjà), monté en lecture seule.
+      - ../keycloak/realm-pme.json:/opt/keycloak/data/import/realm-pme.json:ro
+    healthcheck:
+      # L'image ne contient pas curl : test HTTP minimal en bash sur le port de management.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      retries: 20
 
 volumes:
   postgres-data:
